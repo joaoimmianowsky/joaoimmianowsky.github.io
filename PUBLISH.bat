@@ -142,6 +142,7 @@ echo   == Primeira publicacao: %REPO% ==
 for /f "usebackq tokens=*" %%I in (`gh api user --jq .login 2^>nul`) do set "GHLOGIN=%%I"
 if not defined GHLOGIN goto erro_sem_login
 if /i not "%GHLOGIN%"=="joaoimmianowsky" goto erro_conta_errada
+:primeira_conta_ok
 echo   Conta logada no gh: %GHLOGIN% (correta)
 git rev-parse --is-inside-work-tree >nul 2>nul
 if errorlevel 1 git init -b main
@@ -198,19 +199,63 @@ goto :eof
 :erro_sem_login
 echo.
 echo   [ERRO] Ninguem logado no gh nesta maquina.
-echo   Primeiro crie a conta "joaoimmianowsky" em
-echo   https://github.com/signup (o nome estava livre em
-echo   14/12/2026), depois rode: gh auth login
-echo   e entre com essa conta. Ai volte aqui e use a opcao [2].
-goto :eof
+echo   A conta GitHub "joaoimmianowsky" precisa existir (criar em
+echo   https://github.com/signup) e estar logada no gh.
+goto opcoes_conta
 
 :erro_conta_errada
 echo.
 echo   [ERRO] A conta logada no gh e "%GHLOGIN%", mas este repo
 echo   precisa da conta "joaoimmianowsky".
-echo   Rode: gh auth login   (entre com joaoimmianowsky)
-echo   ou:   gh auth switch  (se ela ja estiver conectada)
-echo   Depois volte aqui e use a opcao [2].
+goto opcoes_conta
+
+rem Pergunta na hora o que rodar: 1 = gh auth login, 2 = gh auth switch.
+rem Apos rodar, confere a conta ativa: se for joaoimmianowsky, segue a
+rem primeira publicacao da onde parou (:primeira_conta_ok); senao,
+rem pergunta de novo. [0] volta ao menu sem publicar nada.
+:opcoes_conta
+echo.
+echo   O que voce quer fazer agora?
+echo.
+echo     [1] gh auth login   - entrar com a conta joaoimmianowsky
+echo     [2] gh auth switch  - trocar para a conta ja conectada no gh
+echo     [0] Voltar ao menu  - sem publicar nada
+echo.
+set "OPC="
+set /p "OPC=  Escolha: "
+if "%OPC%"=="0" goto :eof
+if "%OPC%"=="1" call :gh_login
+if "%OPC%"=="2" call :gh_switch
+if "%OPC%"=="1" goto rechecar_conta
+if "%OPC%"=="2" goto rechecar_conta
+echo.
+echo   Opcao invalida - use 1, 2 ou 0.
+goto opcoes_conta
+
+:rechecar_conta
+set "GHLOGIN="
+for /f "usebackq tokens=*" %%I in (`gh api user --jq .login 2^>nul`) do set "GHLOGIN=%%I"
+if defined GHLOGIN if /i "%GHLOGIN%"=="joaoimmianowsky" goto primeira_conta_ok
+echo.
+if defined GHLOGIN echo   Ainda nao era essa: a conta ativa continua "%GHLOGIN%".
+if not defined GHLOGIN echo   Ainda nao: ninguem logado no gh.
+goto opcoes_conta
+
+:gh_login
+echo.
+echo   == gh auth login ==
+echo   Siga as perguntas do gh e, no navegador, entre/autorize
+echo   com a conta joaoimmianowsky.
+gh auth login
+goto :eof
+
+:gh_switch
+echo.
+echo   == gh auth switch ==
+echo   Escolha a conta joaoimmianowsky na lista, se ela aparecer.
+echo   (Switch so lista contas JA conectadas no gh alguma vez;
+echo   se nao aparecer, volte e use a opcao [1] login.)
+gh auth switch
 goto :eof
 
 :erro_criar

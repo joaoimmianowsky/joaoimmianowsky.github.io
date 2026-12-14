@@ -9,8 +9,7 @@ Este conteúdo é o **NK Portfolio** completo (Biografia / Trabalhos / Contato, 
 Em 14/12/2026 a conta **`joaoimmianowsky` não existia** no GitHub (404), então `joaoimmianowsky.github.io` ainda não resolve — site de usuário exige repo com esse nome exato numa conta com esse nome exato. Para colocar no ar:
 
 1. Crie a conta em https://github.com/signup com o usuário **`joaoimmianowsky`** (estava livre).
-2. Nesta máquina: `gh auth login` entrando com essa conta (ou `gh auth switch`).
-3. Dê dois cliques em **`PUBLISH.bat` → opção 2** (cria o repo público, conecta o remote, faz o primeiro push e ativa o Pages na `main`).
+2. Dê dois cliques em **`PUBLISH.bat` → opção 2**. Se a conta ativa no `gh` não for `joaoimmianowsky`, o próprio `.bat` pergunta na hora: **`[1]` roda `gh auth login`**, **`[2]` roda `gh auth switch`**, `[0]` volta ao menu — ao acertar a conta, a publicação continua sozinha daí (cria o repo público, conecta o remote, primeiro push, ativa o Pages na `main`). Nota: `gh auth switch` só lista contas **já conectadas no `gh`** alguma vez; estar logado no navegador não transfere a sessão pro `gh` — se a conta não aparecer na lista do switch, use a opção `[1]`.
 
 Depois disso, publicar qualquer alteração = **`PUBLISH.bat` → opção 1** (commit + push). O GitHub Pages atualiza em ~1 minuto.
 
