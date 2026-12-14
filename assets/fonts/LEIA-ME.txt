@@ -1,0 +1,21 @@
+NOVO ROMAN — FONTE OFICIAL DA NOVO OLIMPO
+=========================================
+
+Coloque os arquivos da fonte nesta pasta com os nomes abaixo:
+
+  NovoRoman-Regular.woff2
+  NovoRoman-Medium.woff2
+  NovoRoman-Bold.woff2
+
+Também são aceitos arquivos .otf ou .ttf com os mesmos nomes.
+O CSS já declara as três extensões (woff2, otf e ttf).
+
+Se você tiver apenas um peso, use o Regular. O navegador
+sintetiza Medium e Bold automaticamente.
+
+Para converter OTF em WOFF2:
+  https://transfonter.org/
+  https://cloudconvert.com/otf-to-woff2
+
+Depois de adicionar os arquivos, recarregue a página com
+Ctrl + Shift + R (ou Cmd + Shift + R) para limpar o cache.
