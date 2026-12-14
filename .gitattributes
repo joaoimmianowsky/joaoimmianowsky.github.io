@@ -1,0 +1,5 @@
+# .bat/.ps1 do Windows sempre com CRLF no checkout (cmd.exe perde
+# labels de goto/call em arquivo .bat com finais LF)
+*.bat text eol=crlf
+*.ps1 text eol=crlf
+*.sh text eol=lf
