@@ -35,7 +35,7 @@ set "REPO=joaoimmianowsky/joaoimmianowsky.github.io"
 set "URL=https://joaoimmianowsky.github.io"
 set "CLI="
 
-if /i "%~1"=="publicar" set "CLI=1" & call :publicar & exit /b %ERRORLEVEL%
+if /i "%~1"=="publicar" set "CLI=1" & call :publicar "%~2" & exit /b %ERRORLEVEL%
 if /i "%~1"=="estado" set "CLI=1" & call :estado & exit /b 0
 
 :menu
@@ -111,7 +111,7 @@ if errorlevel 1 goto sem_remote
 git add -A
 git diff --cached --quiet
 if not errorlevel 1 goto so_push
-set "MSG=%~2"
+set "MSG=%~1"
 if not defined MSG set "MSG=publish %DATE% %TIME%"
 echo   Commit: %MSG%
 git commit -m "%MSG%"
