@@ -86,15 +86,38 @@
     return out;
   }
 
+  // Perfil de "distância da lata" ao longo do traço: marcas aleatórias a
+  // cada ~150px, interpoladas suaves. Lata longe = perfil alto (raio
+  // maior, tinta mais rala); lata perto = perfil baixo (raio menor,
+  // núcleo denso) — como quem pixa afastando e achegando a lata.
+  function makeProfile(n, lo, hi) {
+    var step = 38, marks = [], i;
+    for (i = 0; i <= Math.ceil(n / step); i++) marks.push(lo + Math.random() * (hi - lo));
+    var prof = new Array(n);
+    for (i = 0; i < n; i++) {
+      var fi = i / step, ii = Math.floor(fi), fr = fi - ii;
+      var a = marks[ii], b = marks[Math.min(marks.length - 1, ii + 1)];
+      var t = fr * fr * (3 - 2 * fr);
+      prof[i] = a + (b - a) * t;
+    }
+    return prof;
+  }
+
+  // Girar um ponto em volta do centro (rosto inclinado na diagonal).
+  function tilt(p, cx, cy, ang) {
+    var dx = p.x - cx, dy = p.y - cy, c = Math.cos(ang), s = Math.sin(ang);
+    return { x: cx + dx * c - dy * s, y: cy + dx * s + dy * c };
+  }
+
   function trace(norm, W, H, r, speed) {
     var px = norm.map(function (n) { return { x: n[0] * W, y: n[1] * H }; });
     var pts = resample(spline(px, 24), STEP);
-    return { type: 'trace', pts: pts, r: r, speed: speed, len: (pts.length - 1) * STEP };
+    return { type: 'trace', pts: pts, r: r, speed: speed, len: (pts.length - 1) * STEP, profile: makeProfile(pts.length, 0.62, 1.57) };
   }
 
-  function tracePx(dense, r, speed) {
+  function tracePx(dense, r, speed, lo, hi) {
     var pts = resample(dense, STEP);
-    return { type: 'trace', pts: pts, r: r, speed: speed, len: (pts.length - 1) * STEP };
+    return { type: 'trace', pts: pts, r: r, speed: speed, len: (pts.length - 1) * STEP, profile: makeProfile(pts.length, lo || 0.6, hi || 1.6) };
   }
 
   function dot(x, y, r) {
@@ -149,29 +172,34 @@
     var cx = W * (W < 640 ? 0.72 : 0.80), cy = H * (W < 640 ? 0.46 : 0.50);
     var R = Math.max(52, Math.min(100, Math.min(W, H) * 0.16));
 
-    // 1) curva do sorriso
+    // Rosto inteiro inclinado na diagonal (cabeça tombada, atitude bad boy).
+    var TILT = -0.20;
+
+    // 1) curva do sorriso — com a variação de distância da lata mais solta
     var smile = [];
     for (var i = 0; i <= 40; i++) {
       var ang = (20 + 140 * (i / 40)) * Math.PI / 180;
-      smile.push({ x: cx + Math.cos(ang) * R * 0.60, y: cy - R * 0.05 + Math.sin(ang) * R * 0.60 * 0.72 });
+      smile.push(tilt({ x: cx + Math.cos(ang) * R * 0.60, y: cy - R * 0.05 + Math.sin(ang) * R * 0.60 * 0.72 }, cx, cy, TILT));
     }
-    s.push(tracePx(smile, 9 * k, 300));
+    s.push(tracePx(smile, 9 * k, 300, 0.48, 1.9));
 
     // 2) dois pontos de spray pros olhos
-    s.push(dot(cx - R * 0.32, cy - R * 0.14, 8 * k));
-    s.push(dot(cx + R * 0.32, cy - R * 0.14, 8 * k));
+    var eL = tilt({ x: cx - R * 0.32, y: cy - R * 0.14 }, cx, cy, TILT);
+    var eR = tilt({ x: cx + R * 0.32, y: cy - R * 0.14 }, cx, cy, TILT);
+    s.push(dot(eL.x, eL.y, 8 * k));
+    s.push(dot(eR.x, eR.y, 8 * k));
 
     // 3) sobrancelhas inclinadas pra dentro = expressão bad boy
     s.push(tracePx(spline([
-      { x: cx - R * 0.64, y: cy - R * 0.52 },
-      { x: cx - R * 0.42, y: cy - R * 0.44 },
-      { x: cx - R * 0.17, y: cy - R * 0.31 }
-    ], 16), 10 * k, 280));
+      tilt({ x: cx - R * 0.64, y: cy - R * 0.52 }, cx, cy, TILT),
+      tilt({ x: cx - R * 0.42, y: cy - R * 0.44 }, cx, cy, TILT),
+      tilt({ x: cx - R * 0.17, y: cy - R * 0.31 }, cx, cy, TILT)
+    ], 16), 10 * k, 280, 0.6, 1.65));
     s.push(tracePx(spline([
-      { x: cx + R * 0.64, y: cy - R * 0.52 },
-      { x: cx + R * 0.42, y: cy - R * 0.44 },
-      { x: cx + R * 0.17, y: cy - R * 0.31 }
-    ], 16), 10 * k, 280));
+      tilt({ x: cx + R * 0.64, y: cy - R * 0.52 }, cx, cy, TILT),
+      tilt({ x: cx + R * 0.42, y: cy - R * 0.44 }, cx, cy, TILT),
+      tilt({ x: cx + R * 0.17, y: cy - R * 0.31 }, cx, cy, TILT)
+    ], 16), 10 * k, 280, 0.6, 1.65));
 
     return s;
   }
@@ -217,7 +245,10 @@
     eng.drawAll = function () {
       eng.strokes.forEach(function (st) {
         if (st.type === 'trace') {
-          st.pts.forEach(function (p) { stamp(ctx, p.x, p.y, st.r, 1); });
+          st.pts.forEach(function (p, i) {
+            var f = st.profile ? st.profile[i] : 1;
+            stamp(ctx, p.x, p.y, st.r * f, Math.min(1.35, Math.pow(f, -0.75)));
+          });
         } else if (st.type === 'dot') {
           for (var i = 0; i < 26; i++) stamp(ctx, st.x, st.y, st.r, 0.8);
         } else {
@@ -235,7 +266,10 @@
           var from = eng.dist;
           eng.dist += st.speed * dt;
           var i1 = Math.min(st.pts.length - 1, Math.floor(eng.dist / STEP));
-          for (var i = Math.max(0, Math.floor(from / STEP)); i <= i1; i++) stamp(ctx, st.pts[i].x, st.pts[i].y, st.r, 1);
+          for (var i = Math.max(0, Math.floor(from / STEP)); i <= i1; i++) {
+            var f = st.profile ? st.profile[i] : 1;
+            stamp(ctx, st.pts[i].x, st.pts[i].y, st.r * f, Math.min(1.35, Math.pow(f, -0.75)));
+          }
           if (eng.dist >= st.len) next();
         } else if (st.type === 'dot') {
           eng.segTime += dt;
