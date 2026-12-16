@@ -4,6 +4,8 @@ Site: **https://joaoimmianowsky.github.io** · Repo: `joaoimmianowsky/joaoimmian
 
 Este conteúdo é o **NK Portfolio** completo (Biografia / Trabalhos / Contato, catálogo Behance em `assets/js/projects.js`, seleção em `assets/js/selection.js`, modo curadoria com `?curadoria=1` — ver `LEIA-ME.md`). Ele foi copiado da pasta `joaoimmianowsky.pages.dev` em 14/12/2026, que virou o portfólio de desenvolvimento.
 
+**Identidade visual (16/12/2026):** os dois sites se separaram de propósito. O `joaoimmianowsky.pages.dev` (desenvolvimento/UX) ficou com as **linhas vermelhas** retas e o visual mais clean. Este github.io (direção de arte/3D/tipografia) é o lado bruto: **spray vermelho curvilíneo com respingo** desenhado em tempo real em canvas (`assets/js/spray.js`, incl. a carinha bad boy) e a **Novo Roman só nos títulos** (`assets/fonts/novoroman/`). Não sincronizar o fundo nem a tipografia entre os dois sem querer.
+
 ## Pendência única: a conta GitHub
 
 Em 14/12/2026 a conta **`joaoimmianowsky` não existia** no GitHub (404), então `joaoimmianowsky.github.io` ainda não resolve — site de usuário exige repo com esse nome exato numa conta com esse nome exato. Para colocar no ar:

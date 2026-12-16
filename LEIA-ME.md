@@ -44,7 +44,7 @@ NK Portfólio/
     │   ├── projects.js   ← catálogo com os 53 projetos
     │   ├── selection.js  ← IDs que aparecem por padrão
     │   └── app.js
-    ├── fonts/            ← coloque a Novo Roman aqui
+    ├── fonts/novoroman/  ← Novo Roman (fonte oficial da Novo Olimpo)
     └── img/
         ├── favicon.svg
         └── behance/
@@ -57,22 +57,23 @@ NK Portfólio/
 
 ## 1. Fonte Novo Roman
 
-A fonte oficial da Novo Olimpo é aplicada em todo o texto do site, com fallback para
-Helvetica/Arial enquanto os arquivos não estiverem presentes.
+A Novo Roman — fonte oficial da Novo Olimpo, feita pelo João e revisada por IA — é uma
+display blackletter pesada (arte bruta): **só títulos** (`.page-title`, `.hero-title`,
+`.statement-quote`, `.studio-note h2`, `.footer-mark`, `.cta-strip a`, títulos de dialog).
+O corpo do texto fica no sans (`--font-body`), porque a Novo Roman não tem minúsculas
+de verdade — tudo vira maiúscula ornamentada e mataria a leitura dos parágrafos.
 
-Coloque os arquivos em `assets/fonts/` com estes nomes:
+Os arquivos moram em `assets/fonts/novoroman/`:
 
 ```
-NovoRoman-Regular.woff2
-NovoRoman-Medium.woff2
-NovoRoman-Bold.woff2
+NovoRoman-Regular.woff2   ← o que o site carrega (preload no <head>)
+NovoRoman-Regular.otf     ← fallback
+NovoRoman-Regular.ttf     ← fallback
 ```
 
-Se você tiver um único arquivo, também funciona como `NovoRoman.woff2`, `.otf` ou `.ttf`.
-
-Também funciona com `.otf` ou `.ttf` (o CSS já declara as três extensões). Se você
-só tiver um peso, use o Regular e comente os blocos `@font-face` de Medium e Bold no
-início de `assets/css/style.css`. O navegador sintetiza os pesos restantes.
+Só existe o peso Regular: o `@font-face` único declara `font-weight: 400 900` pra os
+títulos não ganharem um faux-bold por cima dos ornatos. Se um dia houver Medium/Bold
+de verdade, declare `@font-face` próprios por peso em `assets/css/style.css`.
 
 Para converter `.otf` em `.woff2`, use [Transfonter](https://transfonter.org/) ou
 [CloudConvert](https://cloudconvert.com/otf-to-woff2). O `.woff2` carrega mais rápido.
@@ -244,13 +245,17 @@ Como é um site estático, basta subir a pasta inteira:
 - Cards montados dinamicamente a partir de `projects.js`, sem duplicar HTML.
 - Animações de entrada com `IntersectionObserver`.
 - Respeita `prefers-reduced-motion`.
+- Fundo de spray vermelho em canvas (`assets/js/spray.js`), desenhado em tempo real:
+  fluxos curvilíneos com respingo no topo da Biografia (incl. a carinha bad boy —
+  sorriso, 2 pontos de spray pros olhos, sobrancelhas inclinadas) e nas bordas da
+  timeline. As linhas vermelhas retas antigas ficaram no `joaoimmianowsky.pages.dev`.
 - Layout responsivo até 320 px.
 - Sem bibliotecas, sem fontes externas obrigatórias, sem requisições de terceiros.
 - O rodapé mostra o horário do Rio de Janeiro em tempo real.
 
 ### Pendências para deixar 100% seu
 
-- [ ] Adicionar os arquivos da Novo Roman em `assets/fonts/`.
+- [x] Arquivos da Novo Roman em `assets/fonts/novoroman/` (Regular) — ver §1.
 - [ ] Revisar as descrições dos 53 projetos (as atuais são editoriais e podem ser ajustadas).
 - [ ] Escolher a seleção final e substituir `assets/js/selection.js` pelo arquivo baixado.
 - [ ] Trocar o e-mail de contato.

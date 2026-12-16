@@ -1,21 +1,19 @@
 NOVO ROMAN — FONTE OFICIAL DA NOVO OLIMPO
 =========================================
 
-Coloque os arquivos da fonte nesta pasta com os nomes abaixo:
+Fonte criada pelo João Immianowsky e revisada por uma IA.
+Display blackletter de arte bruta — no site ela vai só nos TÍTULOS
+(o corpo do texto é sans, pra leitura continuar limpa).
 
-  NovoRoman-Regular.woff2
-  NovoRoman-Medium.woff2
-  NovoRoman-Bold.woff2
+Os arquivos moram na pasta novoroman/ ao lado deste arquivo:
 
-Também são aceitos arquivos .otf ou .ttf com os mesmos nomes.
-O CSS já declara as três extensões (woff2, otf e ttf).
+  novoroman/NovoRoman-Regular.woff2   (o que o site carrega)
+  novoroman/NovoRoman-Regular.otf
+  novoroman/NovoRoman-Regular.ttf
 
-Se você tiver apenas um peso, use o Regular. O navegador
-sintetiza Medium e Bold automaticamente.
+Só existe o peso Regular: o @font-face em assets/css/style.css declara
+font-weight: 400 a 900 sobre esse único arquivo, então títulos em
+500/600/700 usam os mesmos glifos, sem faux-bold.
 
-Para converter OTF em WOFF2:
-  https://transfonter.org/
-  https://cloudconvert.com/otf-to-woff2
-
-Depois de adicionar os arquivos, recarregue a página com
+Depois de trocar os arquivos, recarregue a página com
 Ctrl + Shift + R (ou Cmd + Shift + R) para limpar o cache.
