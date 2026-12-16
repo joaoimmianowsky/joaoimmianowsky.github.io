@@ -112,7 +112,7 @@
   function trace(norm, W, H, r, speed) {
     var px = norm.map(function (n) { return { x: n[0] * W, y: n[1] * H }; });
     var pts = resample(spline(px, 24), STEP);
-    return { type: 'trace', pts: pts, r: r, speed: speed, len: (pts.length - 1) * STEP, profile: makeProfile(pts.length, 0.62, 1.57) };
+    return { type: 'trace', pts: pts, r: r, speed: speed, len: (pts.length - 1) * STEP, profile: makeProfile(pts.length, 0.5, 1.85) };
   }
 
   function tracePx(dense, r, speed, lo, hi) {
@@ -181,25 +181,25 @@
       var ang = (20 + 140 * (i / 40)) * Math.PI / 180;
       smile.push(tilt({ x: cx + Math.cos(ang) * R * 0.60, y: cy - R * 0.05 + Math.sin(ang) * R * 0.60 * 0.72 }, cx, cy, TILT));
     }
-    s.push(tracePx(smile, 9 * k, 300, 0.48, 1.9));
+    s.push(tracePx(smile, 9 * k, 300, 0.45, 1.95));
 
     // 2) dois pontos de spray pros olhos
     var eL = tilt({ x: cx - R * 0.32, y: cy - R * 0.14 }, cx, cy, TILT);
     var eR = tilt({ x: cx + R * 0.32, y: cy - R * 0.14 }, cx, cy, TILT);
-    s.push(dot(eL.x, eL.y, 8 * k));
-    s.push(dot(eR.x, eR.y, 8 * k));
+    s.push(dot(eL.x, eL.y, 16 * k));
+    s.push(dot(eR.x, eR.y, 16 * k));
 
     // 3) sobrancelhas inclinadas pra dentro = expressão bad boy
     s.push(tracePx(spline([
       tilt({ x: cx - R * 0.64, y: cy - R * 0.52 }, cx, cy, TILT),
       tilt({ x: cx - R * 0.42, y: cy - R * 0.44 }, cx, cy, TILT),
       tilt({ x: cx - R * 0.17, y: cy - R * 0.31 }, cx, cy, TILT)
-    ], 16), 10 * k, 280, 0.6, 1.65));
+    ], 16), 10 * k, 280, 0.5, 1.8));
     s.push(tracePx(spline([
       tilt({ x: cx + R * 0.64, y: cy - R * 0.52 }, cx, cy, TILT),
       tilt({ x: cx + R * 0.42, y: cy - R * 0.44 }, cx, cy, TILT),
       tilt({ x: cx + R * 0.17, y: cy - R * 0.31 }, cx, cy, TILT)
-    ], 16), 10 * k, 280, 0.6, 1.65));
+    ], 16), 10 * k, 280, 0.5, 1.8));
 
     return s;
   }
@@ -247,7 +247,7 @@
         if (st.type === 'trace') {
           st.pts.forEach(function (p, i) {
             var f = st.profile ? st.profile[i] : 1;
-            stamp(ctx, p.x, p.y, st.r * f, Math.min(1.35, Math.pow(f, -0.75)));
+            stamp(ctx, p.x, p.y, st.r * f, Math.min(1.6, Math.pow(f, -1.1)));
           });
         } else if (st.type === 'dot') {
           for (var i = 0; i < 26; i++) stamp(ctx, st.x, st.y, st.r, 0.8);
@@ -268,7 +268,7 @@
           var i1 = Math.min(st.pts.length - 1, Math.floor(eng.dist / STEP));
           for (var i = Math.max(0, Math.floor(from / STEP)); i <= i1; i++) {
             var f = st.profile ? st.profile[i] : 1;
-            stamp(ctx, st.pts[i].x, st.pts[i].y, st.r * f, Math.min(1.35, Math.pow(f, -0.75)));
+            stamp(ctx, st.pts[i].x, st.pts[i].y, st.r * f, Math.min(1.6, Math.pow(f, -1.1)));
           }
           if (eng.dist >= st.len) next();
         } else if (st.type === 'dot') {
