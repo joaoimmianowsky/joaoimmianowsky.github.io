@@ -109,6 +109,25 @@ sup { font-size: 0.55em; vertical-align: super; line-height: 0; }
    <style> do index.html e o script no fim da página.
    ------------------------------------------------------------------------ */
 
+/* --- Parede pixada metálica -----------------------------------------------
+   Tags NOVO · 247 · BBZ · NWSK em spray cinza-metálico atrás do conteúdo,
+   só nas áreas vazias (z-index baixo, sem pointer). Ver metal-graffiti.js.
+   ------------------------------------------------------------------------ */
+.metal-graffiti {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: -2;
+  pointer-events: none;
+  overflow: hidden;
+}
+.metal-graffiti canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
 /* --- Acessibilidade ------------------------------------------------------ */
 .skip-link {
   position: fixed;
