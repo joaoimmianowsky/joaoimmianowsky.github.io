@@ -864,8 +864,6 @@
   scheduleAllShadows();
   if (typeMerged('bioTitle').shAuto) setGranuleAuto(true);
   setInterval(drawGlass, 100);
-  buildShapes();
-  attachHeroDrag();
 
   /* ---------- UI do painel ---------- */
   var panel = null, open = false, armed = false, armedTimer = null;
@@ -958,6 +956,8 @@
 .nke-hl{outline:2px dashed #ef4444 !important;outline-offset:4px}
 @media (prefers-reduced-motion:reduce){.nke-toast{transition:none}}
 `;
+  buildShapes();
+  attachHeroDrag();
 
   function style() {
     if (document.getElementById('nke-style')) return;
