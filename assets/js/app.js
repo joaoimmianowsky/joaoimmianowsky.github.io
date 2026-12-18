@@ -1196,4 +1196,14 @@
     var active = document.querySelector(".view.is-active");
     if (active) revealIn(active);
   }, 120);
+
+  // Expose bio photo API for tests/tools (otherwise private to this IIFE)
+  window.bioPhotoOptions = bioPhotoOptions;
+  window.loadBioPhoto = loadBioPhoto;
+  window.applyBioPhoto = applyBioPhoto;
+  window.buildBioPhotoOptions = buildBioPhotoOptions;
+  window.handleBioPhotoUpload = handleBioPhotoUpload;
+  Object.defineProperty(window, "currentBioPhoto", {
+    get: function () { return currentBioPhoto; }
+  });
 })();

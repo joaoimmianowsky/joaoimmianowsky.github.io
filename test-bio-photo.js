@@ -28,6 +28,4 @@ try {
     console.log("loadBioPhoto executed successfully");
 } catch (e) {
     console.error("loadBioPhoto failed:", e);
-} catch (e) {
-    console.error("applyBioPhoto failed:", e);
 }
