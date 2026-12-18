@@ -110,15 +110,16 @@ sup { font-size: 0.55em; vertical-align: super; line-height: 0; }
    ------------------------------------------------------------------------ */
 
 /* --- Parede pixada metálica -----------------------------------------------
-   Tags NOVO · 247 · BBZ · NWSK em spray cinza-metálico atrás do conteúdo,
-   só nas áreas vazias (z-index baixo, sem pointer). Ver metal-graffiti.js.
+   Tags em spray cinza-metálico por seção (Estúdio: NOVO/247 · Dev: BBZ/NK ·
+   topo: assinatura NOWSK). O canvas é absoluto DENTRO da seção — rola junto
+   com o conteúdo, nada de fundo preso na tela. Ver metal-graffiti.js.
    ------------------------------------------------------------------------ */
 .metal-graffiti {
-  position: fixed;
+  position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
-  z-index: -2;
+  z-index: -1;
   pointer-events: none;
   overflow: hidden;
 }
@@ -384,7 +385,7 @@ main {
   font-size: clamp(3.1rem, 10.4vw, 18rem);
   font-weight: 500;
   line-height: 0.95;
-  letter-spacing: -0.01em;
+  letter-spacing: var(--nk-ls-display, -0.01em);
   text-wrap: balance;
   margin: 0;
 }
@@ -740,7 +741,7 @@ main {
   font-size: clamp(2.1rem, 4.6vw, 4.9rem);
   font-weight: 500;
   line-height: 1.05;
-  letter-spacing: -0.01em;
+  letter-spacing: var(--nk-ls-display, -0.01em);
   max-width: 19ch;
   text-wrap: balance;
 }
@@ -832,7 +833,7 @@ main {
   gap: 12px;
   font-size: clamp(23px, 3.2vw, 44px);
   font-weight: 500;
-  letter-spacing: -0.01em;
+  letter-spacing: var(--nk-ls-display, -0.01em);
   line-height: 1;
   transition: color 0.3s ease;
 }
@@ -853,8 +854,13 @@ main {
   font-size: clamp(3rem, 9.4vw, 16rem);
   font-weight: 500;
   line-height: 0.95;
-  letter-spacing: -0.01em;
+  /* Título da Biografia: as linhas têm inline próprio (#bio-line-1/2);
+     esta variável governa os outros títulos (ex.: Contato). */
+  letter-spacing: var(--nk-ls-display, -0.01em);
 }
+/* Linhas do nome da Biografia — letter-spacing editável no NK EDITOR (Ctrl+E),
+   salvo como estilo inline por linha (#bio-line-1 / #bio-line-2). */
+.bio-title-line { display: block; letter-spacing: inherit; }
 .page-title .dim { color: var(--faint); }
 .page-title-alias {
   display: inline-block;
@@ -1116,7 +1122,7 @@ main {
   font-size: clamp(2rem, 4.2vw, 4.2rem);
   font-weight: 500;
   line-height: 1;
-  letter-spacing: -0.01em;
+  letter-spacing: var(--nk-ls-display, -0.01em);
 }
 .studio-note > p {
   max-width: 44ch;
@@ -1124,6 +1130,46 @@ main {
   line-height: 1.65;
   color: var(--ink-soft);
 }
+.studio-text p + p { margin-top: 14px; }
+
+/* --- 05 Desenvolvimento (link pro pages.dev) ------------------------------ */
+.dev-strip {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: clamp(32px, 5vw, 80px);
+  align-items: end;
+  margin: clamp(64px, 10vh, 120px) var(--pad) 0;
+  padding: clamp(36px, 5vw, 64px) 0;
+  border-bottom: 1px solid var(--line-strong);
+}
+.dev-strip h2 {
+  font-family: var(--font-display);
+  margin-top: 16px;
+  font-size: clamp(2rem, 4.2vw, 4.2rem);
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: var(--nk-ls-display, -0.01em);
+}
+.dev-text p {
+  max-width: 44ch;
+  font-size: 15px;
+  line-height: 1.65;
+  color: var(--ink-soft);
+}
+.dev-text p + p { margin-top: 14px; }
+.dev-link {
+  display: inline-block;
+  margin-top: 24px;
+  font-size: 13px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--ink);
+  text-decoration: none;
+  border-bottom: 2px solid var(--ink);
+  padding-bottom: 4px;
+}
+.dev-link:hover { opacity: 0.65; }
 
 /* --- Contato ------------------------------------------------------------- */
 .contact-grid {
@@ -1211,7 +1257,7 @@ main {
   font-size: clamp(4rem, 17.4vw, 18rem);
   font-weight: 600;
   line-height: 0.9;
-  letter-spacing: -0.02em;
+  letter-spacing: var(--nk-ls-display, -0.02em);
   color: #e8e5de;
   white-space: nowrap;
   overflow: hidden;
@@ -1305,7 +1351,7 @@ main {
   font-size: clamp(32px, 3.6vw, 54px);
   font-weight: 500;
   line-height: 1;
-  letter-spacing: -0.01em;
+  letter-spacing: var(--nk-ls-display, -0.01em);
 }
 .dialog-desc {
   max-width: 40ch;
@@ -1903,7 +1949,7 @@ main {
   .timeline-tag { grid-column: 2; justify-self: start; }
 
   .bio-bottom { grid-template-columns: 1fr; gap: 52px; }
-  .studio-note { grid-template-columns: 1fr; align-items: start; }
+  .studio-note, .dev-strip { grid-template-columns: 1fr; align-items: start; }
 
   .contact-grid { grid-template-columns: 1fr; }
   .contact-primary, .contact-details { grid-column: 1 / -1; }
@@ -1944,7 +1990,7 @@ main {
 
 /* --- Impressão ----------------------------------------------------------- */
 @media print {
-  .site-header, .grain, .bio-spray, .ticker, .work-view, .cta-strip, .site-footer, .dialog-close { display: none !important; }
+  .site-header, .grain, .bio-spray, .nke-shadow, .nke-glass, .ticker, .work-view, .cta-strip, .dev-strip, .site-footer, .dialog-close { display: none !important; }
   .view[hidden] { display: block !important; }
   body { background: #fff; }
   .hero { min-height: auto; }

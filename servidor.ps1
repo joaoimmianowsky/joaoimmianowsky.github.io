@@ -91,14 +91,27 @@ while ($true) {
     $stream.ReadTimeout = 5000
     $stream.WriteTimeout = 5000
 
-    $reader = [System.IO.StreamReader]::new($stream, [System.Text.Encoding]::ASCII, $false, 1024, $true)
-    $requestLine = $reader.ReadLine()
-    if ([string]::IsNullOrWhiteSpace($requestLine)) { continue }
-
-    # Descarta os cabecalhos da requisicao.
+    # Le os cabecalhos byte a byte (sem buffer extra: o corpo de um POST
+    # precisa ser lido com precisao de Content-Length logo em seguida).
+    $headerLines = New-Object System.Collections.Generic.List[string]
+    $lineText = ''
     while ($true) {
-      $line = $reader.ReadLine()
-      if ($null -eq $line -or $line -eq "") { break }
+      $b = $stream.ReadByte()
+      if ($b -lt 0) { break }
+      if ($b -eq 10) {
+        $t = $lineText.TrimEnd("`r")
+        $lineText = ''
+        if ($t -eq '') { break }
+        $headerLines.Add($t)
+      } else {
+        $lineText += [char]$b
+      }
+    }
+    if ($headerLines.Count -eq 0) { continue }
+    $requestLine = $headerLines[0]
+    $contentLength = 0
+    foreach ($h in $headerLines) {
+      if ($h -match '(?i)^Content-Length:\s*(\d+)\s*$') { $contentLength = [int]$Matches[1] }
     }
 
     $parts = $requestLine -split " "
@@ -116,6 +129,31 @@ while ($true) {
     $relative = $pathOnly.TrimStart("/").Replace("/", [System.IO.Path]::DirectorySeparatorChar)
     $rootFull = [System.IO.Path]::GetFullPath($root).TrimEnd([System.IO.Path]::DirectorySeparatorChar)
     $full = [System.IO.Path]::GetFullPath((Join-Path $rootFull $relative))
+
+    # --- NK EDITOR: botao "Atualizar site" grava assets/js/site-config.js ---
+    if ($method -eq 'POST' -and $pathOnly -eq '/__nk/save') {
+      $bodyBytes = New-Object byte[] $contentLength
+      $offset = 0
+      while ($offset -lt $contentLength) {
+        $n = $stream.Read($bodyBytes, $offset, $contentLength - $offset)
+        if ($n -le 0) { break }
+        $offset += $n
+      }
+      $bodyText = [System.Text.Encoding]::UTF8.GetString($bodyBytes, 0, $offset)
+      try {
+        $null = $bodyText | ConvertFrom-Json -ErrorAction Stop
+        $cfgPath = Join-Path $rootFull 'assets/js/site-config.js'
+        $cfgText = "// Snapshot do site - gravado pelo NK EDITOR (botao Atualizar site).`r`n" +
+                   "window.NK_SITE_CONFIG = " + $bodyText.Trim() + ";`r`n"
+        [System.IO.File]::WriteAllText($cfgPath, $cfgText, (New-Object System.Text.UTF8Encoding $false))
+        $okBody = [System.Text.Encoding]::UTF8.GetBytes('{"ok":true}')
+        Send-Response $stream 200 'application/json' $okBody $true
+      } catch {
+        $errBody = [System.Text.Encoding]::UTF8.GetBytes('{"ok":false}')
+        Send-Response $stream 400 'application/json' $errBody $true
+      }
+      continue
+    }
 
     $insideRoot = $full.Equals($rootFull, [System.StringComparison]::OrdinalIgnoreCase) -or
                   $full.StartsWith($rootFull + [System.IO.Path]::DirectorySeparatorChar, [System.StringComparison]::OrdinalIgnoreCase)
