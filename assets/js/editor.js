@@ -1555,7 +1555,7 @@
     buildPanel();
     panel.classList.add('is-open');
     open = true;
-    if (shapesLayer) shapesLayer.classList.add('nke-shapes--edit');
+    if (shapesLayer) shapesLayer.classList.add('nke-shapes-layer--edit');
     var hcv = document.querySelector('#biografia > .bio-spray canvas');
     if (hcv) hcv.style.pointerEvents = 'auto';
     // O fit() na montagem roda com o painel hidden (scrollHeight 0);
@@ -1567,7 +1567,7 @@
   function close() {
     if (panel) panel.classList.remove('is-open');
     open = false;
-    if (shapesLayer) shapesLayer.classList.remove('nke-shapes--edit');
+    if (shapesLayer) shapesLayer.classList.remove('nke-shapes-layer--edit');
     var hcv2 = document.querySelector('#biografia > .bio-spray canvas');
     if (hcv2) hcv2.style.pointerEvents = '';
   }
