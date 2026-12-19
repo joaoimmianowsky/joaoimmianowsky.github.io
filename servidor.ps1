@@ -146,6 +146,11 @@ while ($true) {
         $cfgText = "// Snapshot do site - gravado pelo NK EDITOR (botao Atualizar site).`r`n" +
                    "window.NK_SITE_CONFIG = " + $bodyText.Trim() + ";`r`n"
         [System.IO.File]::WriteAllText($cfgPath, $cfgText, (New-Object System.Text.UTF8Encoding $false))
+        # NK EDITOR: o mesmo snapshot em JSON na pasta assets/edit (portfolio-edit.json)
+        $editDir = Join-Path $rootFull 'assets/edit'
+        if (-not (Test-Path -LiteralPath $editDir)) { New-Item -ItemType Directory -Path $editDir | Out-Null }
+        $editPath = Join-Path $editDir 'portfolio-edit.json'
+        [System.IO.File]::WriteAllText($editPath, $bodyText.Trim() + "`r`n", (New-Object System.Text.UTF8Encoding $false))
         $okBody = [System.Text.Encoding]::UTF8.GetBytes('{"ok":true}')
         Send-Response $stream 200 'application/json' $okBody $true
       } catch {

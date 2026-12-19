@@ -1,0 +1,135 @@
+{
+  "edit": {
+    "bio-alias": ""
+  },
+  "spray": {
+    "topo": [
+      "NOWSK"
+    ],
+    "estudio": [
+      "NOVO",
+      "247"
+    ],
+    "dev": [
+      "BBZ",
+      "NK"
+    ]
+  },
+  "colors": {
+    "red": "#ff6b6b",
+    "metal": "#9aa3ad",
+    "metalOn": false,
+    "redTop": 240,
+    "redTl": 28,
+    "sphereX": 38,
+    "sphereY": 30,
+    "spherePoly": 96,
+    "sphereSmooth": 100,
+    "sphereMetal": 100,
+    "sphereSize": 71,
+    "sphereEmissive": 49,
+    "sphereEmissiveColor": "#ffffff",
+    "decOn": true,
+    "decInt": 7,
+    "decSpeed": 12,
+    "decRelax": 3
+  },
+  "display": {
+    "ls1": -0.22,
+    "align1": "left",
+    "align2": "left",
+    "ls2": -0.215,
+    "lsd": -0.09
+  },
+  "type": {
+    "bioTitle": {
+      "fill": "#0e0e0d",
+      "fillA": 0,
+      "out": "#757575",
+      "outA": 34,
+      "outW": 1,
+      "sh": "#858585",
+      "shA": 27,
+      "shD": 0,
+      "shN": 100,
+      "outTouched": true,
+      "shE": 5,
+      "shG": 100,
+      "shAuto": false,
+      "fillBlur": 20
+    }
+  },
+  "ui": {
+    "groups": [
+      "Práticas",
+      "Fora do estúdio",
+      "Estúdio",
+      "Desenvolvimento",
+      "Trabalhos",
+      "Contato",
+      "Rodapé",
+      "Pixações"
+    ],
+    "cats": [
+      "bioSub",
+      "bioBody",
+      "tlTitle",
+      "tlSub",
+      "tlBody"
+    ]
+  },
+  "shapes": {
+    "on": true,
+    "items": [
+      {
+        "type": "square",
+        "x": 88.87410848306465,
+        "y": 88.65638034576938,
+        "size": 174,
+        "rot": 34
+      },
+      {
+        "type": "triangle",
+        "x": 38.22047743033664,
+        "y": 29.217062629082804,
+        "size": 105,
+        "rot": 339
+      },
+      {
+        "type": "sphere",
+        "x": 62.36746836438128,
+        "y": 49.27737226277372,
+        "size": 158,
+        "rot": 215
+      },
+      {
+        "type": "square",
+        "x": 6.544671767033014,
+        "y": 86.86565067909308,
+        "size": 173,
+        "rot": 326
+      },
+      {
+        "type": "triangle",
+        "x": 94,
+        "y": 42.588247880428085,
+        "size": 177,
+        "rot": 16
+      },
+      {
+        "type": "sphere",
+        "x": 88.64576319064302,
+        "y": 7.453999301757198,
+        "size": 106,
+        "rot": 21
+      },
+      {
+        "type": "square",
+        "x": 30.617687864710973,
+        "y": 34.118000995343124,
+        "size": 118,
+        "rot": 20
+      }
+    ]
+  }
+}

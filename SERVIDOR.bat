@@ -3,14 +3,22 @@ setlocal
 cd /d "%~dp0"
 title NK Portfolio - Servidor local
 
+rem O servidor PowerShell (servidor.ps1) suporta o save do NK EDITOR
+rem (POST /__nk/save grava site-config.js e assets/edit/portfolio-edit.json);
+rem so usa Python se nao houver PowerShell.
+where powershell >nul 2>nul
+if errorlevel 1 goto trypy
+goto trypowershell
+
+:trypy
 where py >nul 2>nul
-if errorlevel 1 goto trypython
+if errorlevel 1 goto trypython2
 py -3 -c "import sys" >nul 2>nul
-if errorlevel 1 goto trypython
+if errorlevel 1 goto trypython2
 set "PY=py -3"
 goto serve
 
-:trypython
+:trypython2
 where python >nul 2>nul
 if errorlevel 1 goto trypython3
 python -c "import sys" >nul 2>nul
@@ -43,7 +51,8 @@ exit /b
 where powershell >nul 2>nul
 if errorlevel 1 goto nopy
 echo.
-echo  Python nao encontrado. Usando o servidor do Windows...
+echo  NK Portfolio - servidor local (PowerShell)
+echo  http://localhost:8080
 echo.
 powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0servidor.ps1"
 pause

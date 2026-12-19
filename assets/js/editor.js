@@ -580,16 +580,16 @@
   var shapeClock = 0, shapeLastT = 0;
 
   function genRandomShapes() {
-    var types = ['sphere', 'square', 'triangle'];
+    var types = ['square', 'triangle', 'square', 'triangle', 'sphere', 'square', 'triangle'];
     // Cantos/bordas da tela (viewport): forma visível ao abrir a página
-    var slots = [[5, 8], [88, 8], [5, 86], [88, 86], [3, 45], [93, 45], [48, 4]];
+    var slots = [[5, 8], [88, 8], [5, 86], [88, 86], [3, 45], [93, 45], [48, 4], [12, 20], [80, 30], [50, 80]];
     var s1, j1, t1, s2, j2, t2;
     for (s1 = types.length - 1; s1 > 0; s1--) { j1 = Math.floor(Math.random() * (s1 + 1)); t1 = types[s1]; types[s1] = types[j1]; types[j1] = t1; }
     for (s2 = slots.length - 1; s2 > 0; s2--) { j2 = Math.floor(Math.random() * (s2 + 1)); t2 = slots[s2]; slots[s2] = slots[j2]; slots[j2] = t2; }
     var items = [];
-    for (var i = 0; i < 7; i++) {
+    for (var i = 0; i < 10; i++) {
       items.push({
-        type: types[i % 3],
+        type: types[i % types.length],
         x: Math.min(94, Math.max(2, slots[i][0] + (Math.random() - 0.5) * 6)),
         y: Math.min(95, Math.max(3, slots[i][1] + (Math.random() - 0.5) * 6)),
         size: Math.round(90 + Math.random() * 90),
@@ -788,6 +788,14 @@
     shapesState.items.forEach(addShapeEl);
     applyShapesVisibility();
     window.addEventListener('resize', syncShapesLayerH);
+    /* Formas rolam junto com a página (oposto do fixed): a camada traduz
+       no eixo Y pelo scroll atual; getBoundingClientRect já reflete a
+       transform, então o threed.js acompanha pelas malhas. */
+    function syncScrollLayer() {
+      if (shapesLayer) shapesLayer.style.transform = 'translateY(' + (-window.scrollY || 0) + 'px)';
+    }
+    window.addEventListener('scroll', syncScrollLayer, { passive: true });
+    syncScrollLayer();
     setInterval(function () {
       var now = performance.now();
       var dt = shapeLastT ? Math.min(100, now - shapeLastT) / 1000 : 0;
@@ -929,7 +937,7 @@
 .nke-type input[type=color]{width:36px;height:26px;flex:0 0 auto;padding:2px}
 .nke-type input[type=range]{flex:1;min-width:0;height:30px}
 .nke-type .nke-val{min-width:42px}
-.nke-shapes-layer{position:fixed;inset:0;z-index:-1;pointer-events:none}
+.nke-shapes-layer{position:fixed;inset:0;z-index:-1;pointer-events:none;will-change:transform}
 .nke-shape{position:absolute;pointer-events:none}
 .nke-shapes-layer--edit{z-index:9980}
 .nke-shapes-layer--edit .nke-shape{pointer-events:auto;cursor:grab}
@@ -1003,6 +1011,7 @@
     groups.push('Cores');
     groups.push('Formas');
     groups.push('Grid');
+    groups.push('Logo');
 
     var html = '<div class="nke-top">' +
       '<span class="nke-brand">NK <b>EDITOR</b></span>' +
@@ -1162,6 +1171,30 @@
           '<button type="button" data-grid-sec="work"' + (gc.work === false ? '' : ' class="is-on"') + '>Trabalhos</button>' +
           '<button type="button" data-grid-sec="contact"' + (gc.contact === false ? '' : ' class="is-on"') + '>Contato</button></div></div>';
         html += '<p class="nke-spray-note">Grade de perspectiva suave no fundo de cada sessão. Deriva anima o horizonte lentamente.</p>';
+      } else if (g === 'Logo') {
+        var lc = window.NKLogo ? window.NKLogo.cfg : {};
+        html += '<div class="nke-field"><span class="nke-label">Logo com transparência</span>' +
+          '<label class="nke-orig"><input type="checkbox" data-logo-on' + (lc.on === false ? '' : ' checked') + '> Ligado</label></div>';
+        html += '<div class="nke-field"><span class="nke-label">PNG</span>' +
+          '<div class="nke-range-row"><label class="nke-btn" style="cursor:pointer;text-align:center">Carregar PNG<input type="file" accept="image/png,image/*" data-logo-file style="display:none"></label>' +
+          '<button class="nke-btn" type="button" data-logo-clear>Limpar</button></div></div>';
+        [['rot', 'Orientação', '°', -180, 180, 1], ['size', 'Tamanho', 'px', 40, 320, 1]].forEach(function (rw) {
+          html += '<div class="nke-field"><span class="nke-label">' + rw[1] + '</span>' +
+            '<div class="nke-range-row"><input type="range" min="' + rw[3] + '" max="' + rw[4] + '" step="' + rw[5] + '" data-logo="' + rw[0] + '" value="' + (lc[rw[0]] != null ? lc[rw[0]] : '') + '">' +
+            '<span class="nke-val" data-logo-val="' + rw[0] + '">' + (lc[rw[0]] != null ? lc[rw[0]] : '') + rw[2] + '</span></div></div>';
+        });
+        html += '<div class="nke-field"><span class="nke-label">Scanline</span>' +
+          '<label class="nke-orig"><input type="checkbox" data-logo-scan-on' + ((lc.scan && lc.scan.on === false) ? '' : ' checked') + '> Ligado</label></div>';
+        [['size', 'Espessura', 'px', 2, 16, 1], ['op', 'Opacidade', '%', 0, 100, 1], ['speed', 'Velocidade', '', 0, 5, 0.5]].forEach(function (rw) {
+          html += '<div class="nke-field nke-type-sub"><span class="nke-label">' + rw[1] + '</span>' +
+            '<div class="nke-range-row"><input type="range" min="' + rw[3] + '" max="' + rw[4] + '" step="' + rw[5] + '" data-logo-scan="' + rw[0] + '" value="' + ((lc.scan && lc.scan[rw[0]] != null) ? lc.scan[rw[0]] : '') + '">' +
+            '<span class="nke-val" data-logo-scan-val="' + rw[0] + '">' + ((lc.scan && lc.scan[rw[0]] != null) ? lc.scan[rw[0]] : '') + rw[2] + '</span></div></div>';
+        });
+        html += '<div class="nke-field"><span class="nke-label">Tinta</span>' +
+          '<div class="nke-range-row"><input type="color" data-logo-tint-color value="' + ((lc.tint && lc.tint.color) || '#ff6b6b') + '"></div>' +
+          '<div class="nke-range-row nke-type-sub"><input type="range" min="0" max="100" step="1" data-logo-tint-strength value="' + ((lc.tint && lc.tint.strength != null) ? lc.tint.strength : 0) + '">' +
+          '<span class="nke-val" data-logo-tint-val>' + ((lc.tint && lc.tint.strength != null) ? lc.tint.strength : 0) + '%</span></div></div>';
+        html += '<p class="nke-spray-note">Arraste o logo na página com o editor aberto. Scanline e tinta só pintam onde o PNG tem tinta (transparência respeitada).</p>';
       } else if (g === 'Biografia') {
         html += catBlock('bioTitle', 'Título', ['bio-h1a', 'bio-h1b', 'bio-alias']);
         html += catBlock('bioSub', 'Subtítulo', ['bio-intro']);
@@ -1321,6 +1354,72 @@
           var s2 = b.getAttribute('data-grid-sec');
           b.classList.toggle('is-on', window.NKProcGrid.cfg[s2] !== false);
         });
+      });
+    });
+    /* Logo */
+    panel.querySelectorAll('input[data-logo-on]').forEach(function (inp) {
+      inp.addEventListener('change', function () {
+        if (!window.NKLogo) return;
+        window.NKLogo.set('on', inp.checked);
+      });
+    });
+    panel.querySelectorAll('input[data-logo-file]').forEach(function (inp) {
+      inp.addEventListener('change', function () {
+        if (!window.NKLogo || !inp.files || !inp.files[0]) return;
+        var f = inp.files[0];
+        if (f.size > 2 * 1024 * 1024) { toast('Logo grande demais (max 2MB)'); return; }
+        var r = new FileReader();
+        r.onload = function () { window.NKLogo.upload(r.result); toast('Logo carregado'); };
+        r.readAsDataURL(f);
+      });
+    });
+    panel.querySelectorAll('[data-logo-clear]').forEach(function (btn) {
+      btn.addEventListener('click', function () { if (window.NKLogo) window.NKLogo.clear(); });
+    });
+    panel.querySelectorAll('input[data-logo]').forEach(function (inp) {
+      inp.addEventListener('input', function () {
+        if (!window.NKLogo) return;
+        var k = inp.getAttribute('data-logo');
+        var v = parseFloat(inp.value);
+        if (!isFinite(v)) return;
+        window.NKLogo.set(k, v);
+        var val = inp.parentNode.querySelector('[data-logo-val="' + k + '"]');
+        if (val) val.textContent = inp.value + (k === 'rot' ? '°' : 'px');
+      });
+    });
+    panel.querySelectorAll('input[data-logo-scan-on]').forEach(function (inp) {
+      inp.addEventListener('change', function () {
+        if (!window.NKLogo) return;
+        window.NKLogo.setScan('on', inp.checked);
+      });
+    });
+    panel.querySelectorAll('input[data-logo-scan]').forEach(function (inp) {
+      inp.addEventListener('input', function () {
+        if (!window.NKLogo) return;
+        var k = inp.getAttribute('data-logo-scan');
+        var v = parseFloat(inp.value);
+        if (!isFinite(v)) return;
+        window.NKLogo.setScan(k, v);
+        var val = inp.parentNode.querySelector('[data-logo-scan-val="' + k + '"]');
+        if (val) val.textContent = inp.value + (k === 'op' ? '%' : k === 'size' ? 'px' : '');
+      });
+    });
+    panel.querySelectorAll('input[data-logo-tint-color]').forEach(function (inp) {
+      inp.addEventListener('input', function () {
+        if (!window.NKLogo) return;
+        var k = inp.value;
+        if (!/^#[0-9a-f]{6}$/i.test(k)) return;
+        window.NKLogo.setTint('color', k);
+      });
+    });
+    panel.querySelectorAll('input[data-logo-tint-strength]').forEach(function (inp) {
+      inp.addEventListener('input', function () {
+        if (!window.NKLogo) return;
+        var v = parseFloat(inp.value);
+        if (!isFinite(v)) return;
+        window.NKLogo.setTint('strength', v);
+        var val = inp.parentNode.querySelector('[data-logo-tint-val]');
+        if (val) val.textContent = inp.value + '%';
       });
     });
     panel.querySelectorAll('[data-shape-add]').forEach(function (btn) {
@@ -1543,7 +1642,7 @@
       if (!btn) return;
       var act = btn.getAttribute('data-act');
       if (act === 'export') {
-        var payload = { edit: store, spray: spray, colors: colors, display: display, type: typeState, ui: uiState, shapes: shapesState, grid: window.NKProcGrid ? window.NKProcGrid.cfg : {} };
+        var payload = { edit: store, spray: spray, colors: colors, display: display, type: typeState, ui: uiState, shapes: shapesState, grid: window.NKProcGrid ? window.NKProcGrid.cfg : {}, logo: window.NKLogo ? window.NKLogo.cfg : {} };
         fetch('/__nk/save', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -1612,6 +1711,8 @@
     panel.classList.add('is-open');
     open = true;
     if (shapesLayer) shapesLayer.classList.add('nke-shapes-layer--edit');
+    var logoLayer = document.querySelector('.nke-logo-layer');
+    if (logoLayer) logoLayer.classList.add('nke-logo-layer--edit');
     var hcv = document.querySelector('#biografia > .bio-spray canvas');
     if (hcv) hcv.style.pointerEvents = 'auto';
     // O fit() na montagem roda com o painel hidden (scrollHeight 0);
@@ -1624,6 +1725,8 @@
     if (panel) panel.classList.remove('is-open');
     open = false;
     if (shapesLayer) shapesLayer.classList.remove('nke-shapes-layer--edit');
+    var logoLayer2 = document.querySelector('.nke-logo-layer');
+    if (logoLayer2) logoLayer2.classList.remove('nke-logo-layer--edit');
     var hcv2 = document.querySelector('#biografia > .bio-spray canvas');
     if (hcv2) hcv2.style.pointerEvents = '';
   }
