@@ -97,13 +97,17 @@
     var shape = entry.shape;
     var el = shape.el;
     if (!el || !el.isConnected) return;
-    var r = el.getBoundingClientRect();
+    var layerEl = document.querySelector('.nke-shapes-layer');
+    if (!layerEl) return;
+    var lr = layerRectCache || layerEl.getBoundingClientRect();
+    var size = (typeof shape.size === 'number') ? shape.size : 110;
+    var cx = lr.left + (shape.x / 100) * lr.width + size / 2;
+    var cy = lr.top + (shape.y / 100) * lr.height + size / 2;
     var k = pxPerUnit();
-    var cx = (r.left + r.width / 2 - window.innerWidth / 2) / k;
-    var size = shape.size || 110;
-    var baseY = -((r.top + r.height / 2 - window.innerHeight / 2) / k);
+    var worldX = (cx - window.innerWidth / 2) / k;
+    var baseY = -((cy - window.innerHeight / 2) / k);
     entry.lastBaseY = baseY;
-    entry.mesh.position.set(cx, baseY + entry.floatY / k, 0);
+    entry.mesh.position.set(worldX, baseY + entry.floatY / k, 0);
     entry.mesh.scale.setScalar((size / 2) / k);
     entry.mesh.rotation.z = (shape.rot || 0) * Math.PI / 180;
   }
