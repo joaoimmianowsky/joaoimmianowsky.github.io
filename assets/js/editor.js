@@ -780,6 +780,7 @@
     if (shapesLayer) return;
     style(); // CSS antes de montar (camada nasce fixed, nunca estática)
     shapesState = loadShapes();
+    window.NKShapesState = shapesState; // exposto pro threed.js
     shapesLayer = document.createElement('div');
     shapesLayer.className = 'nke-shapes-layer';
     document.body.appendChild(shapesLayer);
@@ -1001,6 +1002,7 @@
     groups.push('Pixações');
     groups.push('Cores');
     groups.push('Formas');
+    groups.push('Grid');
 
     var html = '<div class="nke-top">' +
       '<span class="nke-brand">NK <b>EDITOR</b></span>' +
@@ -1143,6 +1145,23 @@
           '<div class="nke-range-row"><span class="nke-tlabel" style="min-width:52px">Rotação</span><input type="range" min="-180" max="180" step="1" data-shape-rot><span class="nke-val" data-shape-rot-val>0°</span></div>' +
           '<div class="nke-range-row"><span class="nke-tlabel" style="min-width:52px">Tamanho</span><input type="range" min="40" max="240" step="1" data-shape-size><span class="nke-val" data-shape-size-val>100px</span></div>' +
           '<button class="nke-btn" type="button" data-shape-del>Excluir selecionada</button></div>';
+      } else if (g === 'Grid') {
+        var gc = window.NKProcGrid ? window.NKProcGrid.cfg : {};
+        html += '<div class="nke-field"><span class="nke-label">Grid procedural</span>' +
+          '<label class="nke-orig"><input type="checkbox" data-grid-on' + (gc.on === false ? '' : ' checked') + '> Ligado</label></div>';
+        html += '<div class="nke-field"><span class="nke-label">Cor</span>' +
+          '<div class="nke-range-row"><input type="color" data-grid-color value="' + (gc.color || '#e7e4de') + '"></div></div>';
+        [['opacity', 'Opacidade', '%', 0, 100, 1], ['cell', 'Célula', 'px', 16, 160, 1], ['line', 'Linha', 'px', 1, 4, 0.5], ['fadeTop', 'Esmaecer topo', '%', 0, 100, 1], ['drift', 'Deriva', '', 0, 40, 1]].forEach(function (rw) {
+          html += '<div class="nke-field"><span class="nke-label">' + rw[1] + '</span>' +
+            '<div class="nke-range-row"><input type="range" min="' + rw[3] + '" max="' + rw[4] + '" step="' + rw[5] + '" data-grid="' + rw[0] + '" value="' + gc[rw[0]] + '">' +
+            '<span class="nke-val" data-grid-val="' + rw[0] + '">' + gc[rw[0]] + rw[2] + '</span></div></div>';
+        });
+        html += '<div class="nke-field"><span class="nke-label">Sessões</span>' +
+          '<div class="nke-seg" role="group" aria-label="Sessões com grid">' +
+          '<button type="button" data-grid-sec="bio"' + (gc.bio === false ? '' : ' class="is-on"') + '>Biografia</button>' +
+          '<button type="button" data-grid-sec="work"' + (gc.work === false ? '' : ' class="is-on"') + '>Trabalhos</button>' +
+          '<button type="button" data-grid-sec="contact"' + (gc.contact === false ? '' : ' class="is-on"') + '>Contato</button></div></div>';
+        html += '<p class="nke-spray-note">Grade de perspectiva suave no fundo de cada sessão. Deriva anima o horizonte lentamente.</p>';
       } else if (g === 'Biografia') {
         html += catBlock('bioTitle', 'Título', ['bio-h1a', 'bio-h1b', 'bio-alias']);
         html += catBlock('bioSub', 'Subtítulo', ['bio-intro']);
@@ -1265,6 +1284,43 @@
         shapesState.on = inp.checked;
         saveShapes();
         applyShapesVisibility();
+      });
+    });
+    /* Grid procedural */
+    panel.querySelectorAll('input[data-grid-on]').forEach(function (inp) {
+      inp.addEventListener('change', function () {
+        if (window.NKProcGrid) { window.NKProcGrid.set('on', inp.checked); window.NKProcGrid.refresh(); }
+      });
+    });
+    panel.querySelectorAll('input[data-grid-color]').forEach(function (inp) {
+      inp.addEventListener('input', function () {
+        if (!window.NKProcGrid) return;
+        var k = inp.value;
+        if (!/^#[0-9a-f]{6}$/i.test(k)) return;
+        window.NKProcGrid.set('color', k);
+      });
+    });
+    panel.querySelectorAll('input[data-grid]').forEach(function (inp) {
+      inp.addEventListener('input', function () {
+        if (!window.NKProcGrid) return;
+        var k = inp.getAttribute('data-grid');
+        var v = parseFloat(inp.value);
+        if (!isFinite(v)) return;
+        window.NKProcGrid.set(k, v);
+        var val = inp.parentNode.querySelector('[data-grid-val="' + k + '"]');
+        if (val) val.textContent = inp.value;
+      });
+    });
+    panel.querySelectorAll('[data-grid-sec]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        if (!window.NKProcGrid) return;
+        var sec = btn.getAttribute('data-grid-sec');
+        var cur = window.NKProcGrid.cfg[sec] !== false;
+        window.NKProcGrid.set(sec, !cur);
+        panel.querySelectorAll('[data-grid-sec]').forEach(function (b) {
+          var s2 = b.getAttribute('data-grid-sec');
+          b.classList.toggle('is-on', window.NKProcGrid.cfg[s2] !== false);
+        });
       });
     });
     panel.querySelectorAll('[data-shape-add]').forEach(function (btn) {
@@ -1487,7 +1543,7 @@
       if (!btn) return;
       var act = btn.getAttribute('data-act');
       if (act === 'export') {
-        var payload = { edit: store, spray: spray, colors: colors, display: display, type: typeState, ui: uiState, shapes: shapesState };
+        var payload = { edit: store, spray: spray, colors: colors, display: display, type: typeState, ui: uiState, shapes: shapesState, grid: window.NKProcGrid ? window.NKProcGrid.cfg : {} };
         fetch('/__nk/save', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
