@@ -995,11 +995,12 @@ main {
   padding: clamp(64px, 10vh, 120px) var(--pad) 0;
   overflow: hidden;
 }
-.timeline > *:not(.bio-spray) {
+.timeline > *:not(.bio-spray):not(.bio-lines) {
   position: relative;
   z-index: 1;
 }
-.bio-spray--timeline {
+.bio-spray--timeline,
+.bio-lines--timeline {
   z-index: 0 !important;
 }
 .bio-spray--timeline canvas { opacity: 0.45; }
