@@ -1024,7 +1024,8 @@
     groups.push('Cores');
     groups.push('Formas');
     groups.push('Grid');
-    groups.push('Logo');
+    // A Logo nao e mais grupo proprio: ela e o titulo da Biografia
+    // (no lugar das antigas linhas do nome) e mora em Biografia > Titulo.
 
     var html = '<div class="nke-top">' +
       '<span class="nke-brand">NK <b>EDITOR</b></span>' +
@@ -1084,17 +1085,54 @@
         '</div>';
       return h;
     }
-    function catBlock(catId, title, fieldIds) {
+    function catBlock(catId, title, fieldIds, extraHtml) {
       var collapsed = (uiState && uiState.cats) ? uiState.cats.indexOf(catId) >= 0 : !(catId === 'bioTitle' || catId === 'tlTitle');
       var h = '<div class="nke-cat' + (collapsed ? ' is-collapsed' : '') + '" data-cat="' + catId + '">' +
         '<button class="nke-cat-toggle" type="button" data-cat-toggle="' + catId + '"><span class="nke-chev">▼</span><span>' + title + '</span></button>' +
-        '<div class="nke-cat-body">' + typeHtml(catId);
+        '<div class="nke-cat-body">' + (extraHtml || '') + typeHtml(catId);
       fieldIds.forEach(function (fid) {
         var f = null;
         FIELDS.forEach(function (x) { if (x.id === fid) f = x; });
         if (f) h += fieldHtml(f);
       });
       return h + '</div></div>';
+    }
+    /* Logo-titulo: controles dentro de Biografia > Titulo (bioTitle),
+       no lugar das antigas linhas do nome. Orientacao = alinhamento
+       (Esquerda/Centro/Direita) no slot do titulo — nao gira a logo;
+       Tamanho = largura em px (40–1600, altura segue o PNG). */
+    function logoTitleHtml() {
+      var lc = window.NKLogo ? window.NKLogo.cfg : {};
+      var lsize = Math.min(1600, Math.max(40, parseFloat(lc.size) || 900));
+      var lalign = (lc.align === 'center' || lc.align === 'right') ? lc.align : 'left';
+      var segBtn = function (a, t) {
+        return '<button type="button" data-logo-align="' + a + '"' + (lalign === a ? ' class="is-on"' : '') + '>' + t + '</button>';
+      };
+      var h = '<div class="nke-field"><span class="nke-label">Logo com transparência — título</span>' +
+        '<label class="nke-orig"><input type="checkbox" data-logo-on' + (lc.on === false ? '' : ' checked') + '> Ligado</label></div>';
+      h += '<div class="nke-field"><span class="nke-label">PNG</span>' +
+        '<div class="nke-range-row"><label class="nke-btn" style="cursor:pointer;text-align:center">Carregar PNG<input type="file" accept="image/png,image/*" data-logo-file style="display:none"></label>' +
+        '<button class="nke-btn" type="button" data-logo-clear>Limpar</button></div></div>';
+      h += '<div class="nke-field"><span class="nke-label">Tamanho (largura)</span>' +
+        '<div class="nke-range-row"><input type="range" min="40" max="1600" step="1" data-logo="size" value="' + lsize + '">' +
+        '<span class="nke-val" data-logo-val="size">' + lsize + 'px</span></div></div>';
+      h += '<div class="nke-field"><span class="nke-label">Orientação</span>' +
+        '<div class="nke-seg" role="group" aria-label="Orientação da logo no título">' +
+        segBtn('left', 'Esquerda') + segBtn('center', 'Centro') + segBtn('right', 'Direita') +
+        '</div></div>';
+      h += '<div class="nke-field"><span class="nke-label">Scanline</span>' +
+        '<label class="nke-orig"><input type="checkbox" data-logo-scan-on' + ((lc.scan && lc.scan.on === false) ? '' : ' checked') + '> Ligado</label></div>';
+      [['size', 'Espessura', 'px', 2, 16, 1], ['op', 'Opacidade', '%', 0, 100, 1], ['speed', 'Velocidade', '', 0, 5, 0.5]].forEach(function (rw) {
+        h += '<div class="nke-field nke-type-sub"><span class="nke-label">' + rw[1] + '</span>' +
+          '<div class="nke-range-row"><input type="range" min="' + rw[3] + '" max="' + rw[4] + '" step="' + rw[5] + '" data-logo-scan="' + rw[0] + '" value="' + ((lc.scan && lc.scan[rw[0]] != null) ? lc.scan[rw[0]] : '') + '">' +
+          '<span class="nke-val" data-logo-scan-val="' + rw[0] + '">' + ((lc.scan && lc.scan[rw[0]] != null) ? lc.scan[rw[0]] : '') + rw[2] + '</span></div></div>';
+      });
+      h += '<div class="nke-field"><span class="nke-label">Tinta</span>' +
+        '<div class="nke-range-row"><input type="color" data-logo-tint-color value="' + ((lc.tint && lc.tint.color) || '#ff6b6b') + '"></div>' +
+        '<div class="nke-range-row nke-type-sub"><input type="range" min="0" max="100" step="1" data-logo-tint-strength value="' + ((lc.tint && lc.tint.strength != null) ? lc.tint.strength : 0) + '">' +
+        '<span class="nke-val" data-logo-tint-val>' + ((lc.tint && lc.tint.strength != null) ? lc.tint.strength : 0) + '%</span></div></div>';
+      h += '<p class="nke-spray-note">A logo é o título da Biografia, no slot das antigas linhas do nome. Orientação alinha no slot (não gira); tamanho é a largura em px e a altura segue a proporção do PNG. Scanline e tinta só pintam onde o PNG tem tinta (transparência respeitada).</p>';
+      return h;
     }
     var tlH = [], tlP = [], tlTag = [];
     for (var ti = 1; ti <= 6; ti++) { tlH.push('tl' + ti + '-h'); tlP.push('tl' + ti + '-p'); tlTag.push('tl' + ti + '-tag'); }
@@ -1176,32 +1214,8 @@
           '<button type="button" data-grid-sec="work"' + (gc.work === false ? '' : ' class="is-on"') + '>Trabalhos</button>' +
           '<button type="button" data-grid-sec="contact"' + (gc.contact === false ? '' : ' class="is-on"') + '>Contato</button></div></div>';
         html += '<p class="nke-spray-note">Grade de perspectiva suave no fundo de cada sessão. Deriva anima o horizonte lentamente.</p>';
-      } else if (g === 'Logo') {
-        var lc = window.NKLogo ? window.NKLogo.cfg : {};
-        html += '<div class="nke-field"><span class="nke-label">Logo com transparência</span>' +
-          '<label class="nke-orig"><input type="checkbox" data-logo-on' + (lc.on === false ? '' : ' checked') + '> Ligado</label></div>';
-        html += '<div class="nke-field"><span class="nke-label">PNG</span>' +
-          '<div class="nke-range-row"><label class="nke-btn" style="cursor:pointer;text-align:center">Carregar PNG<input type="file" accept="image/png,image/*" data-logo-file style="display:none"></label>' +
-          '<button class="nke-btn" type="button" data-logo-clear>Limpar</button></div></div>';
-        [['rot', 'Orientação', '°', -180, 180, 1], ['size', 'Tamanho', 'px', 40, 320, 1]].forEach(function (rw) {
-          html += '<div class="nke-field"><span class="nke-label">' + rw[1] + '</span>' +
-            '<div class="nke-range-row"><input type="range" min="' + rw[3] + '" max="' + rw[4] + '" step="' + rw[5] + '" data-logo="' + rw[0] + '" value="' + (lc[rw[0]] != null ? lc[rw[0]] : '') + '">' +
-            '<span class="nke-val" data-logo-val="' + rw[0] + '">' + (lc[rw[0]] != null ? lc[rw[0]] : '') + rw[2] + '</span></div></div>';
-        });
-        html += '<div class="nke-field"><span class="nke-label">Scanline</span>' +
-          '<label class="nke-orig"><input type="checkbox" data-logo-scan-on' + ((lc.scan && lc.scan.on === false) ? '' : ' checked') + '> Ligado</label></div>';
-        [['size', 'Espessura', 'px', 2, 16, 1], ['op', 'Opacidade', '%', 0, 100, 1], ['speed', 'Velocidade', '', 0, 5, 0.5]].forEach(function (rw) {
-          html += '<div class="nke-field nke-type-sub"><span class="nke-label">' + rw[1] + '</span>' +
-            '<div class="nke-range-row"><input type="range" min="' + rw[3] + '" max="' + rw[4] + '" step="' + rw[5] + '" data-logo-scan="' + rw[0] + '" value="' + ((lc.scan && lc.scan[rw[0]] != null) ? lc.scan[rw[0]] : '') + '">' +
-            '<span class="nke-val" data-logo-scan-val="' + rw[0] + '">' + ((lc.scan && lc.scan[rw[0]] != null) ? lc.scan[rw[0]] : '') + rw[2] + '</span></div></div>';
-        });
-        html += '<div class="nke-field"><span class="nke-label">Tinta</span>' +
-          '<div class="nke-range-row"><input type="color" data-logo-tint-color value="' + ((lc.tint && lc.tint.color) || '#ff6b6b') + '"></div>' +
-          '<div class="nke-range-row nke-type-sub"><input type="range" min="0" max="100" step="1" data-logo-tint-strength value="' + ((lc.tint && lc.tint.strength != null) ? lc.tint.strength : 0) + '">' +
-          '<span class="nke-val" data-logo-tint-val>' + ((lc.tint && lc.tint.strength != null) ? lc.tint.strength : 0) + '%</span></div></div>';
-        html += '<p class="nke-spray-note">Arraste o logo na página com o editor aberto. Scanline e tinta só pintam onde o PNG tem tinta (transparência respeitada).</p>';
       } else if (g === 'Biografia') {
-        html += catBlock('bioTitle', 'Título', []);
+        html += catBlock('bioTitle', 'Título', [], logoTitleHtml());
         html += catBlock('bioSub', 'Subtítulo', ['bio-intro']);
         html += catBlock('bioBody', 'Corpo do texto', ['bio-lead', 'bio-p2', 'bio-p3', 'bio-p4', 'bio-quote']);
       } else if (g === 'Linha do tempo') {
@@ -1396,7 +1410,16 @@
         if (!isFinite(v)) return;
         window.NKLogo.set(k, v);
         var val = inp.parentNode.querySelector('[data-logo-val="' + k + '"]');
-        if (val) val.textContent = inp.value + (k === 'rot' ? '°' : 'px');
+        if (val) val.textContent = inp.value + 'px';
+      });
+    });
+    panel.querySelectorAll('button[data-logo-align]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        if (!window.NKLogo) return;
+        panel.querySelectorAll('button[data-logo-align]').forEach(function (b) {
+          b.classList.toggle('is-on', b === btn);
+        });
+        window.NKLogo.set('align', btn.getAttribute('data-logo-align'));
       });
     });
     panel.querySelectorAll('input[data-logo-scan-on]').forEach(function (inp) {
@@ -1723,8 +1746,6 @@
     panel.classList.add('is-open');
     open = true;
     if (shapesLayer) shapesLayer.classList.add('nke-shapes-layer--edit');
-    var logoLayer = document.querySelector('.nke-logo-layer');
-    if (logoLayer) logoLayer.classList.add('nke-logo-layer--edit');
     var hcv = document.querySelector('#biografia > .bio-spray canvas');
     if (hcv) hcv.style.pointerEvents = 'auto';
     // O fit() na montagem roda com o painel hidden (scrollHeight 0);
@@ -1737,8 +1758,6 @@
     if (panel) panel.classList.remove('is-open');
     open = false;
     if (shapesLayer) shapesLayer.classList.remove('nke-shapes-layer--edit');
-    var logoLayer2 = document.querySelector('.nke-logo-layer');
-    if (logoLayer2) logoLayer2.classList.remove('nke-logo-layer--edit');
     var hcv2 = document.querySelector('#biografia > .bio-spray canvas');
     if (hcv2) hcv2.style.pointerEvents = '';
   }
