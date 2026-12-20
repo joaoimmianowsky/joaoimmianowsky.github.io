@@ -34,13 +34,14 @@
   function buildScene() {
     if (renderer) return;
     renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-    renderer.setSize(window.innerWidth, window.innerHeight);
-    renderer.domElement.style.cssText = 'position:fixed;top:0;left:0;width:100vw;height:100vh;pointer-events:none;z-index:-1';
+    var layerH = Math.max(window.innerHeight, document.documentElement.scrollHeight || window.innerHeight);
+    renderer.setPixelRatio(layerH > 2000 ? 1 : Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(window.innerWidth, layerH);
+    renderer.domElement.style.cssText = 'position:absolute;top:0;left:0;width:100%;height:' + layerH + 'px;pointer-events:none;z-index:-1';
     renderer.domElement.setAttribute('aria-hidden', 'true');
     document.body.appendChild(renderer.domElement);
     scene = new THREE.Scene();
-    camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 5000);
+    camera = new THREE.PerspectiveCamera(45, window.innerWidth / layerH, 0.1, 5000);
     camera.position.set(0, 0, 500);
     camera.lookAt(0, 0, 0);
     scene.add(new THREE.AmbientLight(0xffffff, 0.55));
@@ -56,8 +57,11 @@
 
   function onResize() {
     if (!renderer) return;
-    renderer.setSize(window.innerWidth, window.innerHeight);
-    camera.aspect = window.innerWidth / window.innerHeight;
+    var layerH = Math.max(window.innerHeight, document.documentElement.scrollHeight || window.innerHeight);
+    renderer.setPixelRatio(layerH > 2000 ? 1 : Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(window.innerWidth, layerH);
+    renderer.domElement.style.height = layerH + 'px';
+    camera.aspect = window.innerWidth / layerH;
     camera.updateProjectionMatrix();
   }
   function onMouse(e) {
@@ -91,7 +95,8 @@
 
   var CAM_Z = 500;
   function pxPerUnit() {
-    return (window.innerHeight / 2) / (Math.tan(THREE.MathUtils.degToRad(45) / 2) * CAM_Z);
+    var layerH = renderer ? renderer.domElement.clientHeight || window.innerHeight : window.innerHeight;
+    return (layerH / 2) / (Math.tan(THREE.MathUtils.degToRad(45) / 2) * CAM_Z);
   }
   function syncShape(entry, lr) {
     var shape = entry.shape;
@@ -100,14 +105,15 @@
     if (!lr) {
       var layerEl = document.querySelector('.nke-shapes-layer');
       if (!layerEl) return;
-      lr = layerEl.getBoundingClientRect();
+      lr = { left: 0, top: 0, width: layerEl.offsetWidth || window.innerWidth, height: layerEl.offsetHeight || window.innerHeight };
     }
+    var layerH = renderer ? renderer.domElement.clientHeight || window.innerHeight : window.innerHeight;
     var size = (typeof shape.size === 'number') ? shape.size : 110;
     var cx = lr.left + (shape.x / 100) * lr.width + size / 2;
     var cy = lr.top + (shape.y / 100) * lr.height + size / 2;
     var k = pxPerUnit();
     var worldX = (cx - window.innerWidth / 2) / k;
-    var baseY = -((cy - window.innerHeight / 2) / k);
+    var baseY = -((cy - layerH / 2) / k);
     entry.lastBaseY = baseY;
     entry.mesh.position.set(worldX, baseY + entry.floatY / k, 0);
     entry.mesh.scale.setScalar((size / 2) / k);
@@ -170,7 +176,7 @@
     var t = now / 1000;
     var layerEl = document.querySelector('.nke-shapes-layer');
     var hidden = !layerEl || layerEl.style.display === 'none' || (window.NKShapesState && window.NKShapesState.on === false);
-    var lr = layerEl ? { left: 0, top: -(window.scrollY || 0), width: layerEl.offsetWidth || window.innerWidth, height: layerEl.offsetHeight || window.innerHeight } : null;
+    var lr = layerEl ? { left: 0, top: 0, width: layerEl.offsetWidth || window.innerWidth, height: layerEl.offsetHeight || window.innerHeight } : null;
     meshes.forEach(function (e) {
       if (!e.shape.el || !e.shape.el.isConnected) { e.mesh.visible = false; return; }
       e.mesh.visible = !hidden;
