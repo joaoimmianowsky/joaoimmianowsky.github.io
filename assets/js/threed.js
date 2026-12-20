@@ -93,13 +93,15 @@
   function pxPerUnit() {
     return (window.innerHeight / 2) / (Math.tan(THREE.MathUtils.degToRad(45) / 2) * CAM_Z);
   }
-  function syncShape(entry) {
+  function syncShape(entry, lr) {
     var shape = entry.shape;
     var el = shape.el;
     if (!el || !el.isConnected) return;
-    var layerEl = document.querySelector('.nke-shapes-layer');
-    if (!layerEl) return;
-    var lr = layerRectCache || layerEl.getBoundingClientRect();
+    if (!lr) {
+      var layerEl = document.querySelector('.nke-shapes-layer');
+      if (!layerEl) return;
+      lr = layerEl.getBoundingClientRect();
+    }
     var size = (typeof shape.size === 'number') ? shape.size : 110;
     var cx = lr.left + (shape.x / 100) * lr.width + size / 2;
     var cy = lr.top + (shape.y / 100) * lr.height + size / 2;
@@ -168,6 +170,7 @@
     var t = now / 1000;
     var layerEl = document.querySelector('.nke-shapes-layer');
     var hidden = !layerEl || layerEl.style.display === 'none' || (window.NKShapesState && window.NKShapesState.on === false);
+    var lr = layerEl ? { left: 0, top: -(window.scrollY || 0), width: layerEl.offsetWidth || window.innerWidth, height: layerEl.offsetHeight || window.innerHeight } : null;
     meshes.forEach(function (e) {
       if (!e.shape.el || !e.shape.el.isConnected) { e.mesh.visible = false; return; }
       e.mesh.visible = !hidden;
@@ -179,7 +182,7 @@
       }
       e.mesh.rotation.x += tilt.y * 0.004;
       e.mesh.rotation.y += tilt.x * 0.005;
-      syncShape(e);
+      syncShape(e, lr);
     });
     if (renderer) renderer.render(scene, camera);
   }
