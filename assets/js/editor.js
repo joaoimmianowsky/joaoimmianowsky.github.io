@@ -67,6 +67,13 @@
   if (!validNum(colors.decRelax)) colors.decRelax = validNum(colorsBase.decRelax) ? colorsBase.decRelax : 0;
   colors.decRelax = Math.min(10, Math.max(0, colors.decRelax));
   var display = Object.assign({}, siteCfg.display || {}, loadJSON(DISPLAY_KEY, {})); // ls1/ls2/align*/lsd
+  // Migração dos estilos das antigas linhas do nome: linha 1 → "Áudio e visual…",
+  // linha 2 → "Ferramentas…". Os campos NOME foram removidos.
+  if (display['studio-ls'] == null && typeof display.ls1 === 'number') display['studio-ls'] = display.ls1;
+  if (display['studio-align'] == null && display.align1) display['studio-align'] = display.align1;
+  if (display['dev-ls'] == null && typeof display.ls2 === 'number') display['dev-ls'] = display.ls2;
+  if (display['dev-align'] == null && display.align2) display['dev-align'] = display.align2;
+  delete display.ls1; delete display.ls2; delete display.align1; delete display.align2;
   // Estilo tipográfico por categoria (fill/borda/sombra) + estado da UI (recolhíveis)
   var typeState = loadJSON(TYPE_KEY, {});
   if (siteCfg.type) {
@@ -84,9 +91,6 @@
   }
 
   /* Biografia */
-  F('bio-h1a', 'Biografia', 'Nome — linha 1', '#bio-line-1');
-  F('bio-h1b', 'Biografia', 'Nome — linha 2', '#bio-line-2', 'node', { n: 0 }); // nó de texto antes da alias
-  F('bio-alias', 'Biografia', 'Alias (entre parênteses)', '#bio-title .page-title-alias');
   F('bio-intro', 'Biografia', 'Introdução', '.view--bio .page-head .page-intro');
   F('bio-lead', 'Biografia', 'Lead', '.bio-lead');
   F('bio-p2', 'Biografia', 'Parágrafo 1', '.bio-body p:nth-of-type(2)');
@@ -114,13 +118,13 @@
   }
 
   /* Estúdio */
-  F('studio-h2', 'Estúdio', 'Título', '.studio-note h2', 'html');
+  F('studio-h2', 'Estúdio', 'Título', '.studio-note h2', 'html', { lsKey: 'studio-ls', alKey: 'studio-align' });
   for (var st = 1; st <= 5; st++) {
     F('studio-p' + st, 'Estúdio', 'Parágrafo ' + st, '.studio-text p:nth-of-type(' + st + ')');
   }
 
   /* Desenvolvimento */
-  F('dev-h2', 'Desenvolvimento', 'Título', '.dev-strip h2', 'html');
+  F('dev-h2', 'Desenvolvimento', 'Título', '.dev-strip h2', 'html', { lsKey: 'dev-ls', alKey: 'dev-align' });
   F('dev-p1', 'Desenvolvimento', 'Parágrafo 1', '.dev-text p:nth-of-type(1)');
   F('dev-p2', 'Desenvolvimento', 'Parágrafo 2', '.dev-text p:nth-of-type(2)');
   F('dev-link', 'Desenvolvimento', 'Texto do link', '.dev-link', 'node', { n: 0 });
@@ -200,26 +204,26 @@
     if (window.NKSprayMetal && window.NKSprayMetal.set) window.NKSprayMetal.set(colors.metal, colors.metalOn !== false);
   }
   function applyDisplay() {
-    [['ls1', '#bio-line-1'], ['ls2', '#bio-line-2']].forEach(function (pair) {
-      // Sempre inline (padrão -0.01em): as linhas do nome NÃO seguem o fader global.
-      var v = typeof display[pair[0]] === 'number' && isFinite(display[pair[0]]) ? display[pair[0]] : -0.01;
-      var el = document.querySelector(pair[1]);
-      if (el) el.style.letterSpacing = v + 'em';
+    // Espaçamento & orientação por campo marcado (opt.lsKey): aplica inline,
+    // como era nas linhas do nome — não seguem o fader global.
+    FIELDS.forEach(function (f) {
+      if (!f.opt.lsKey) return;
+      var el = getEl(f);
+      if (!el) return;
+      var v = typeof display[f.opt.lsKey] === 'number' && isFinite(display[f.opt.lsKey]) ? display[f.opt.lsKey] : -0.01;
+      el.style.letterSpacing = v + 'em';
+      var a = display[f.opt.alKey];
+      if (a === 'left' || a === 'center' || a === 'right') el.style.textAlign = a;
     });
     // Fader global dos outros textos em NovoRoman (variável CSS --nk-ls-display).
     if (typeof display.lsd === 'number' && isFinite(display.lsd)) {
       document.documentElement.style.setProperty('--nk-ls-display', display.lsd + 'em');
     }
-    [['align1', '#bio-line-1'], ['align2', '#bio-line-2']].forEach(function (pair) {
-      var a = display[pair[0]];
-      var el = document.querySelector(pair[1]);
-      if (el && (a === 'left' || a === 'center' || a === 'right')) el.style.textAlign = a;
-    });
   }
 
   /* ---------- Estilo tipográfico por categoria (título/subtítulo/corpo) ---------- */
   var TYPE_CATS = {
-    bioTitle: { text: '#bio-title' },
+    bioTitle: { text: '.studio-note h2, .dev-strip h2' },
     bioSub: { text: '.view--bio .page-intro' },
     bioBody: { text: '.bio-body p, .bio-body blockquote', box: '.bio-card' },
     tlTitle: { text: '#timeline-title' },
@@ -263,7 +267,6 @@
      4) RUÍDO spray do Paint: furos duros em blocos de 2px no pixel final
         (hash sin por célula, prob. = ruído% × 0.6 — igual ao silhueta()). */
   var FIELD_CAT = {
-    'bio-h1a': 'bioTitle', 'bio-h1b': 'bioTitle', 'bio-alias': 'bioTitle',
     'bio-intro': 'bioSub',
     'bio-lead': 'bioBody', 'bio-p2': 'bioBody', 'bio-p3': 'bioBody', 'bio-p4': 'bioBody', 'bio-quote': 'bioBody',
     'tl-title': 'tlTitle'
@@ -273,6 +276,8 @@
     FIELD_CAT['tl' + fcI + '-p'] = 'tlBody';
     FIELD_CAT['tl' + fcI + '-tag'] = 'tlBody';
   }
+  FIELD_CAT['studio-h2'] = 'bioTitle';
+  FIELD_CAT['dev-h2'] = 'bioTitle';
 
   var measureCtxObj = null;
   function measureCtx() {
@@ -464,7 +469,9 @@
   }
   var shadowTimers = {};
   function scheduleShadow(catId) {
-    if (catId === 'bioTitle') glassSil = null;
+    if (catId === 'bioTitle') {
+      document.querySelectorAll('.studio-note h2, .dev-strip h2').forEach(function (el) { el.__nkGlassSil = null; });
+    }
     clearTimeout(shadowTimers[catId]);
     shadowTimers[catId] = setTimeout(function () { renderShadowCat(catId); }, 120);
   }
@@ -505,44 +512,52 @@
     }
   }
 
-  /* Glass do Título (JOÃO/IMMIANOWSKY): camada atrás do texto com o hero
-     desfocado recortado pela silhueta — com fill em alpha 0, o miolo do
-     glifo mostra o fundo borrado (efeito vidro), sem pintar o corpo. */
-  var glassCv = null, glassSil = null;
+  /* Glass dos títulos das frases (Áudio e visual… / Ferramentas…): camada
+     atrás do texto com o hero desfocado recortado pela silhueta — com fill
+     em alpha 0, o miolo do glifo mostra o fundo borrado (efeito vidro),
+     sem pintar o corpo. */
   function drawGlass() {
-    var el = document.querySelector('#bio-title');
     var heroCv = document.querySelector('#biografia > .bio-spray canvas');
-    if (!el || !heroCv || !heroCv.width) return;
-    var r = el.getBoundingClientRect();
-    if (r.bottom < 0 || r.top > window.innerHeight) return;
-    if (!glassCv) {
-      glassCv = document.createElement('canvas');
-      glassCv.className = 'nke-glass';
-      glassCv.setAttribute('aria-hidden', 'true');
-      glassCv.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:-1;';
-      if (getComputedStyle(el).position === 'static') el.style.position = 'relative';
-      el.appendChild(glassCv);
-    }
-    var dpr = Math.min(window.devicePixelRatio || 1, 2);
-    var w = el.clientWidth, h = el.clientHeight;
-    if (!w || !h) return;
-    if (glassCv.width !== Math.round(w * dpr) || glassCv.height !== Math.round(h * dpr)) {
-      glassCv.width = Math.round(w * dpr); glassCv.height = Math.round(h * dpr);
-      glassSil = null;
-    }
-    if (!glassSil) glassSil = textSilhouette(el, dpr);
-    var g = glassCv.getContext('2d');
-    g.setTransform(1, 0, 0, 1, 0, 0);
-    g.clearRect(0, 0, glassCv.width, glassCv.height);
+    if (!heroCv || !heroCv.width) return;
+    var els = document.querySelectorAll('.studio-note h2, .dev-strip h2');
     var hr = heroCv.getBoundingClientRect();
-    var sx = (r.left - hr.left) * dpr, sy = (r.top - hr.top) * dpr;
-    var fbVal = typeMerged('bioTitle').fillBlur;
-    g.filter = 'blur(' + (typeof fbVal === 'number' && isFinite(fbVal) ? fbVal : 6) + 'px) saturate(1.3)';
-    try { g.drawImage(heroCv, sx, sy, glassCv.width, glassCv.height, 0, 0, glassCv.width, glassCv.height); } catch (e) { return; }
-    g.filter = 'none';
-    g.globalCompositeOperation = 'destination-in';
-    g.drawImage(glassSil, 0, 0);
-    g.globalCompositeOperation = 'source-over';
+    els.forEach(function (el) {
+      var r = el.getBoundingClientRect();
+      if (r.bottom < 0 || r.top > window.innerHeight) return;
+      // vidro só onde o spray do hero alcança o elemento
+      if (r.bottom < hr.top || r.top > hr.bottom) return;
+      var glassCv = el.__nkGlassCv;
+      if (!glassCv) {
+        glassCv = document.createElement('canvas');
+        glassCv.className = 'nke-glass';
+        glassCv.setAttribute('aria-hidden', 'true');
+        glassCv.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:-1;';
+        if (getComputedStyle(el).position === 'static') el.style.position = 'relative';
+        el.appendChild(glassCv);
+        el.__nkGlassCv = glassCv;
+      }
+      var dpr = Math.min(window.devicePixelRatio || 1, 2);
+      var w = el.clientWidth, h = el.clientHeight;
+      if (!w || !h) return;
+      if (glassCv.width !== Math.round(w * dpr) || glassCv.height !== Math.round(h * dpr)) {
+        glassCv.width = Math.round(w * dpr); glassCv.height = Math.round(h * dpr);
+        el.__nkGlassSil = null;
+      }
+      if (!el.__nkGlassSil) el.__nkGlassSil = textSilhouette(el, dpr);
+      var g = glassCv.getContext('2d');
+      g.setTransform(1, 0, 0, 1, 0, 0);
+      g.clearRect(0, 0, glassCv.width, glassCv.height);
+      var sx = (r.left - hr.left) * dpr, sy = (r.top - hr.top) * dpr;
+      sx = Math.max(0, Math.min(sx, heroCv.width - glassCv.width));
+      sy = Math.max(0, Math.min(sy, heroCv.height - glassCv.height));
+      var fbVal = typeMerged('bioTitle').fillBlur;
+      g.filter = 'blur(' + (typeof fbVal === 'number' && isFinite(fbVal) ? fbVal : 6) + 'px) saturate(1.3)';
+      try { g.drawImage(heroCv, sx, sy, glassCv.width, glassCv.height, 0, 0, glassCv.width, glassCv.height); } catch (e) { return; }
+      g.filter = 'none';
+      g.globalCompositeOperation = 'destination-in';
+      g.drawImage(el.__nkGlassSil, 0, 0);
+      g.globalCompositeOperation = 'source-over';
+    });
   }
   var typeStyleEl = null;
   function renderTypeStyles() {
@@ -821,7 +836,6 @@
   }
   function attachHeroDrag() {
     var cv = document.querySelector('#biografia > .bio-spray canvas');
-    var titleEl = document.querySelector('#bio-title');
     if (!cv || cv.__nkDrag) return;
     cv.__nkDrag = true;
     function onMove(ev) {
@@ -862,7 +876,6 @@
       ev.currentTarget.addEventListener('pointercancel', onUp);
     }
     cv.addEventListener('pointerdown', onDown);
-    if (titleEl) titleEl.addEventListener('pointerdown', onDown);
   }
 
   captureOriginals();
@@ -1026,27 +1039,19 @@
       var h = '<label class="nke-field" data-id="' + f.id + '">' +
         '<span class="nke-label">' + f.label + '<i class="nke-dot"></i></span>' +
         '<textarea data-field="' + f.id + '">' + esc + '</textarea></label>';
-      if (f.id === 'bio-h1a' || f.id === 'bio-h1b') {
-        var lsKey = f.id === 'bio-h1a' ? 'ls1' : 'ls2';
-        var alKey = f.id === 'bio-h1a' ? 'align1' : 'align2';
+      if (f.opt.lsKey) {
+        var lsKey = f.opt.lsKey, alKey = f.opt.alKey;
         var lv = typeof display[lsKey] === 'number' ? display[lsKey] : -0.01;
         var av = display[alKey] || 'left';
         var segBtn = function (a, t) {
           return '<button type="button" data-align="' + alKey + '" data-val="' + a + '"' + (av === a ? ' class="is-on"' : '') + '>' + t + '</button>';
         };
-        h += '<div class="nke-field nke-field--ls"><span class="nke-label">' +
-          (f.id === 'bio-h1a' ? 'Espaçamento & orientação — linha 1' : 'Espaçamento & orientação — linha 2') + '</span>' +
+        h += '<div class="nke-field nke-field--ls"><span class="nke-label">Espaçamento & orientação</span>' +
           '<div class="nke-range-row"><input type="range" min="-0.5" max="0.3" step="0.005" data-ls="' + lsKey + '" value="' + lv + '">' +
           '<span class="nke-val" data-ls-val="' + lsKey + '">' + (+lv.toFixed(3)) + 'em</span></div>' +
           '<div class="nke-seg" role="group" aria-label="Orientação">' +
           segBtn('left', 'Esquerda') + segBtn('center', 'Centro') + segBtn('right', 'Direita') +
           '</div></div>';
-        if (f.id === 'bio-h1b') {
-          var dv = typeof display.lsd === 'number' ? display.lsd : -0.01;
-          h += '<div class="nke-field nke-field--ls"><span class="nke-label">Espaçamento — outros textos NovoRoman</span>' +
-            '<div class="nke-range-row"><input type="range" min="-0.5" max="0.3" step="0.005" data-ls="lsd" value="' + dv + '">' +
-            '<span class="nke-val" data-ls-val="lsd">' + (+dv.toFixed(3)) + 'em</span></div></div>';
-        }
       }
       return h;
     }
@@ -1196,7 +1201,7 @@
           '<span class="nke-val" data-logo-tint-val>' + ((lc.tint && lc.tint.strength != null) ? lc.tint.strength : 0) + '%</span></div></div>';
         html += '<p class="nke-spray-note">Arraste o logo na página com o editor aberto. Scanline e tinta só pintam onde o PNG tem tinta (transparência respeitada).</p>';
       } else if (g === 'Biografia') {
-        html += catBlock('bioTitle', 'Título', ['bio-h1a', 'bio-h1b', 'bio-alias']);
+        html += catBlock('bioTitle', 'Título', []);
         html += catBlock('bioSub', 'Subtítulo', ['bio-intro']);
         html += catBlock('bioBody', 'Corpo do texto', ['bio-lead', 'bio-p2', 'bio-p3', 'bio-p4', 'bio-quote']);
       } else if (g === 'Linha do tempo') {
@@ -1208,6 +1213,13 @@
       }
       html += '</div></section>';
     });
+
+    /* Fader global dos outros textos em NovoRoman — abaixo dos campos que
+       herdaram o espaçamento das antigas linhas do nome. */
+    var dv = typeof display.lsd === 'number' ? display.lsd : -0.01;
+    html += '<div class="nke-field nke-field--ls" style="margin-top:18px"><span class="nke-label">Espaçamento — outros textos NovoRoman</span>' +
+      '<div class="nke-range-row"><input type="range" min="-0.5" max="0.3" step="0.005" data-ls="lsd" value="' + dv + '">' +
+      '<span class="nke-val" data-ls-val="lsd">' + (+dv.toFixed(3)) + 'em</span></div></div>';
 
     html += '</div>';
     html += '<footer class="nke-foot">' +
@@ -1733,7 +1745,7 @@
   function toggle() { open ? close() : openPanel(); }
 
   if (document.fonts && document.fonts.ready) {
-    document.fonts.ready.then(function () { glassSil = null; scheduleAllShadows(); });
+    document.fonts.ready.then(function () { scheduleAllShadows(); });
   }
   var nkResizeTimer = null;
   window.addEventListener('resize', function () {

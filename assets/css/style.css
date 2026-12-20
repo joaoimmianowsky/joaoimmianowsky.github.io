@@ -854,24 +854,10 @@ main {
   font-size: clamp(3rem, 9.4vw, 16rem);
   font-weight: 500;
   line-height: 0.95;
-  /* Título da Biografia: as linhas têm inline próprio (#bio-line-1/2);
-     esta variável governa os outros títulos (ex.: Contato). */
+  /* Esta variável governa os títulos display (ex.: Contato). */
   letter-spacing: var(--nk-ls-display, -0.01em);
 }
-/* Linhas do nome da Biografia — letter-spacing editável no NK EDITOR (Ctrl+E),
-   salvo como estilo inline por linha (#bio-line-1 / #bio-line-2). */
-.bio-title-line { display: block; letter-spacing: inherit; }
 .page-title .dim { color: var(--faint); }
-.page-title-alias {
-  display: inline-block;
-  margin-top: 0.55em;
-  margin-left: 0.35em;
-  font-size: 0.2em;
-  font-weight: 400;
-  letter-spacing: -0.01em;
-  color: var(--muted);
-  vertical-align: top;
-}
 .page-intro {
   max-width: 54ch;
   margin-top: clamp(26px, 4.5vh, 46px);
@@ -1940,7 +1926,6 @@ main {
   }
 
   .page-title { font-size: clamp(2.7rem, 13vw, 6rem); }
-  .page-title-alias { display: block; margin: 0.5em 0 0; font-size: 0.18em; }
 
   .timeline-list li {
     grid-template-columns: 68px 1fr;
