@@ -52,6 +52,17 @@
     /* Spray da timeline: cobre o container inteiro, sem máscara */
     .bio-spray--timeline{top:0;left:0;right:0;bottom:0;width:auto;height:auto;min-height:0;max-height:none;
       -webkit-mask-image:none;mask-image:none}
+    /* Linhas vermelhas (reimportadas do joaoimmianowsky.pages.dev) */
+    .bio-lines{position:absolute;top:0;left:0;width:100%;height:100vh;min-height:560px;max-height:900px;
+      overflow:hidden;pointer-events:none;z-index:-1;
+      -webkit-mask-image:linear-gradient(#000 70%,transparent);mask-image:linear-gradient(#000 70%,transparent)}
+    .bio-lines svg{width:100%;height:100%;display:block}
+    .bio-lines path{fill:none;stroke:#e10600;stroke-linecap:round;stroke-linejoin:round}
+    .bio-lines .l1{stroke-width:2;opacity:.9}
+    .bio-lines .l2{stroke-width:1.5;opacity:.65}
+    .bio-lines .l3{stroke-width:1;opacity:.45}
+    /* Linhas da timeline: espelhadas e restritas ao container */
+    .bio-lines--timeline{top:0;left:0;right:0;bottom:0;width:auto;height:auto;min-height:0;max-height:none;transform:scaleX(-1)}
   </style>
 </head>
 <body>
@@ -163,7 +174,7 @@
       </div>
 
       <section class="timeline" aria-labelledby="timeline-title">
-        <div class="bio-spray bio-spray--timeline" aria-hidden="true"></div>
+        <div class="bio-lines bio-lines--timeline" aria-hidden="true"></div>
 
         <header class="section-head" data-reveal>
           <h2 class="section-label" id="timeline-title"><span>01</span> Linha do tempo</h2>
@@ -609,5 +620,78 @@
   <script src="assets/js/threed.js?v=3"></script>
   <script src="assets/js/logo.js"></script>
   <script src="assets/js/editor.js"></script>
+  <script>
+    (function () {
+      var boxes = document.querySelectorAll('.bio-lines');
+      if (!boxes.length) return;
+      var NS = 'http://www.w3.org/2000/svg';
+      var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      var mouse = { x: -1e4, y: -1e4 };
+
+      window.addEventListener('mousemove', function (e) {
+        mouse.x = e.clientX;
+        mouse.y = e.clientY;
+      });
+
+      var groups = [];
+
+      boxes.forEach(function (box) {
+        var svg = document.createElementNS(NS, 'svg');
+        svg.setAttribute('preserveAspectRatio', 'none');
+        box.appendChild(svg);
+
+        var lines = [0, 1, 2].map(function (i) {
+          var p = document.createElementNS(NS, 'path');
+          p.setAttribute('class', 'l' + (i + 1));
+          svg.appendChild(p);
+          return { p: p, phase: Math.random() * 6.28, speed: (0.0014 + Math.random() * 0.0016) * (i % 2 ? -1 : 1),
+                   offset: (i - 1) * 18, amp: 18 + i * 6, mouse: 30 + i * 10 };
+        });
+
+        groups.push({ box: box, svg: svg, lines: lines, W: 0, H: 0 });
+      });
+
+      function size() {
+        groups.forEach(function (g) {
+          g.W = g.box.clientWidth;
+          g.H = g.box.clientHeight;
+          g.svg.setAttribute('viewBox', '0 0 ' + g.W + ' ' + g.H);
+        });
+      }
+      size();
+      window.addEventListener('resize', size);
+
+      function draw() {
+        groups.forEach(function (g) {
+          var rect = g.box.getBoundingClientRect();
+          var mx = mouse.x - rect.left;
+          var my = mouse.y - rect.top;
+          var W = g.W, H = g.H;
+
+          // Diagonal bem inclinada na vertical, canto superior → inferior
+          var x0 = W * 0.3, y0 = 0;
+          var dy = H, dx = dy; // 45°
+          var len = Math.hypot(dx, dy), ux = dx / len, uy = dy / len, px = -uy, py = ux;
+
+          g.lines.forEach(function (l) {
+            l.phase += reduce ? 0 : l.speed;
+            var d = '';
+            for (var t = 0; t <= 140; t++) {
+              var k = t / 140, bx = x0 + k * dx, by = y0 + k * dy;
+              var o = l.offset
+                + Math.sin(by * 0.006 + l.phase) * l.amp
+                + Math.sin(by * 0.014 + l.phase * 1.3) * l.amp * 0.4;
+              var dm = Math.hypot(bx - mx, by - my);
+              o += Math.exp(-(dm * dm) / (2 * 220 * 220)) * l.mouse * (Math.sin(l.phase + k * 3) > 0 ? 1 : -1);
+              d += (t ? ' L ' : 'M ') + (bx + o * px).toFixed(1) + ',' + (by + o * py).toFixed(1);
+            }
+            l.p.setAttribute('d', d);
+          });
+        });
+      }
+      function loop() { draw(); if (!reduce) requestAnimationFrame(loop); }
+      loop();
+    })();
+  </script>
 </body>
 </html>
